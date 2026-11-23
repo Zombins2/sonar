@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'platform.dart';
+
 /// Design tokens from the spec: Spotify's dark layout, Apple Music's restraint.
 abstract final class SonarColors {
   static const background = Color(0xFF0E0E0E);
@@ -11,9 +13,15 @@ abstract final class SonarColors {
   static const accentDefault = Color(0xFF1ED760);
 }
 
-/// Bundled in assets/fonts; weights 400–800 (pubspec.yaml).
+/// Bundled in assets/fonts; weights 400–800 (pubspec.yaml). The TV app uses
+/// Sonar as a package, and Flutter names a package's fonts after it.
 abstract final class SonarFonts {
-  static const family = 'Figtree';
+  static const family = isTv ? 'packages/sonar/Figtree' : 'Figtree';
+
+  /// The lyrics fonts of the moving backgrounds (widgets/scene_lyrics.dart).
+  static const fredoka = isTv ? 'packages/sonar/Fredoka' : 'Fredoka';
+  static const quicksand = isTv ? 'packages/sonar/Quicksand' : 'Quicksand';
+  static const dmSerif = isTv ? 'packages/sonar/DM Serif Display' : 'DM Serif Display';
 }
 
 abstract final class SonarRadius {
@@ -33,7 +41,27 @@ abstract final class SonarMotion {
   static const curve = Curves.easeOutCubic;
 }
 
-ThemeData buildSonarTheme() {
+/// Focus that shows from the couch: the TV's remote moves a highlight, and
+/// Material's own focus tint is too faint to follow at that distance. It is
+/// the UI's own white (a green tint got lost over the coloured scenes): a
+/// soft white lift on whatever has focus...
+const tvFocusColor = Color(0x2EFFFFFF);
+
+/// ...and a white ring round it.
+const tvFocusRing = BorderSide(color: Color(0xFFFFFFFF), width: 3);
+
+/// A pill that has focus (the Lyrics / Up next switch): white, dark text.
+const tvFocusPill = Color(0xF2FFFFFF);
+
+/// The ring, only while focused.
+final tvRingWhenFocused = WidgetStateProperty.resolveWith<BorderSide?>(
+  (s) => s.contains(WidgetState.focused) ? tvFocusRing : null,
+);
+WidgetStateProperty<Color?> _whenFocused(Color c) =>
+    WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? c : null);
+
+ThemeData buildSonarTheme({bool? tv}) {
+  tv ??= onTv;
   const scheme = ColorScheme.dark(
     primary: SonarColors.accentDefault,
     onPrimary: Colors.black,
@@ -57,6 +85,56 @@ ThemeData buildSonarTheme() {
   final text = base.textTheme.apply(bodyColor: SonarColors.textPrimary, displayColor: SonarColors.textPrimary);
 
   return base.copyWith(
+    focusColor: tv ? tvFocusColor : null,
+    iconButtonTheme: tv
+        ? IconButtonThemeData(
+            style: ButtonStyle(
+              overlayColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? tvFocusColor
+                    : states.contains(WidgetState.pressed)
+                    ? const Color(0x1FFFFFFF)
+                    : null,
+              ),
+              side: tvRingWhenFocused,
+            ),
+          )
+        : null,
+    textButtonTheme: tv
+        ? TextButtonThemeData(
+            style: ButtonStyle(overlayColor: _whenFocused(tvFocusColor), side: tvRingWhenFocused),
+          )
+        : null,
+    outlinedButtonTheme: tv
+        ? OutlinedButtonThemeData(
+            style: ButtonStyle(overlayColor: _whenFocused(tvFocusColor), side: tvRingWhenFocused),
+          )
+        : null,
+    // A theme's colours replace SegmentedButton's own outright, so these
+    // repeat its usual ones (Material 3) around the focused pill.
+    segmentedButtonTheme: tv
+        ? SegmentedButtonThemeData(
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.focused)
+                    ? tvFocusPill
+                    : s.contains(WidgetState.selected)
+                    ? scheme.secondaryContainer
+                    : const Color(0x00000000),
+              ),
+              foregroundColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.focused)
+                    ? SonarColors.background
+                    : s.contains(WidgetState.disabled)
+                    ? scheme.onSurface.withValues(alpha: 0.38)
+                    : s.contains(WidgetState.selected)
+                    ? scheme.onSecondaryContainer
+                    : scheme.onSurface,
+              ),
+              overlayColor: _whenFocused(const Color(0x00000000)),
+            ),
+          )
+        : null,
     textTheme: text.copyWith(
       headlineMedium: text.headlineMedium?.copyWith(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
       titleLarge: text.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.3),
@@ -87,7 +165,7 @@ ThemeData buildSonarTheme() {
         minimumSize: const Size.fromHeight(52),
         shape: const StadiumBorder(),
         textStyle: text.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
-      ),
+      ).copyWith(side: tv ? tvRingWhenFocused : null),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: SonarColors.surfaceElevated,

@@ -1,0 +1,20 @@
+name: tv_keyboard_tizen
+description: "Typing on Samsung TVs through Sonar's own keyboard connection (handles the SmartThings phone keyboard)."
+publish_to: 'none'
+version: 0.1.0
+
+# Native side only (tizen/src). The Dart side talks to it over the
+# "sonar/tv_keyboard" channel from lib/core/tv_keyboard.dart in the app.
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      tizen:
+        pluginClass: TvKeyboardPlugin
+        fileName: tv_keyboard_plugin.h

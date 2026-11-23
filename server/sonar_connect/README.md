@@ -55,11 +55,27 @@ own `relay` user is enough.) A move between the two folders, which are separate
 mounts, copies the file and only then deletes the original. If the delete
 fails, the copy is removed again, so a song is never in both places.
 
+## Loops
+
+Short videos or GIFs the owner adds for an album, an artist, one song or a
+general pool, played behind Now Playing on every device
+(docs/VISUALS_PLAN.md, `visuals.py`). Each upload is converted once with
+ffmpeg (in the image) into an H.264 MP4 with no sound, at most 1920x1080,
+30 fps and 30 seconds, plus a still frame. They're kept in
+`/state/visuals/` with an index, `visuals.json`, and belong to the account
+that added them. Limits, in the environment:
+
+- `VISUALS_MAX_UPLOAD_MB`: one upload, default 50.
+- `VISUALS_MAX_MB`: all loops together, default 2048.
+
 ## Test
 
 ```
-python -m unittest -v test_relay test_discover
+python -m unittest -v test_relay test_discover test_visuals
 ```
+
+The loop tests need `ffmpeg` and `ffprobe` on the PATH; they make their own
+short test clips.
 
 Runs a real relay and a fake Navidrome on this machine. The Discover tests use
 real files and real beets databases (beets' own schema, in `testdata/`) in

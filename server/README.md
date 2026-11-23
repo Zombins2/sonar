@@ -99,6 +99,22 @@ docker compose pull && docker compose up -d   # update the images
 - Ports are only open on the server itself; other devices go through
   Tailscale. The installer picks the next free port if one is taken.
 
+### A TV on the home network
+
+A Samsung TV can't join Tailscale, so the TV app talks to the server's home
+address instead (`http://192.168.x.x:4533`). To let it, add this to `.env`
+and run `docker compose up -d`:
+
+```
+HOME_NETWORK_BIND=0.0.0.0
+```
+
+That opens Navidrome (4533) and Sonar Connect (4534) to every device on your
+home network. Both still need your Navidrome login (Connect checks it with
+Navidrome), but on plain http someone on the same network could see the
+traffic. The TV expects Connect on port 4534, so leave `CONNECT_PORT` at 4534.
+Get music stays on the server only.
+
 ## Uninstall
 
 In the install folder:

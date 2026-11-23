@@ -10,9 +10,11 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
-  # Patched copies of third-party plugins keep their own lint setups.
+  # Patched copies of third-party plugins keep their own lint setups, and the
+  # TV app (tv/) is analysed with flutter-tizen's Flutter, which it needs.
   exclude:
     - packages/**
+    - tv/**
 
 # `dart format lib test` keeps the whole project in one style.
 formatter:

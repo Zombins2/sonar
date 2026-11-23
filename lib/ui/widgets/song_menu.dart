@@ -14,6 +14,7 @@ import '../../data/subsonic/subsonic_client.dart';
 import '../../state/providers.dart';
 import 'common.dart';
 import 'cover_art.dart';
+import 'loop_sheet.dart';
 
 /// Overflow menu for a track: Play next, Add to queue, Add to playlist,
 /// Favorite, Go to album/artist.
@@ -109,6 +110,12 @@ Future<void> showSongMenu(BuildContext context, Song song, {bool hideAlbumLink =
                     }
                   },
                 ),
+                // Loops are added from a phone or PC (the TV can't pick files).
+                if (!onTv && ref.watch(connectLinkProvider) != null)
+                  _item(Icons.movie_filter_outlined, 'Loop video', () {
+                    close();
+                    showLoopSheet(context, song);
+                  }),
                 if (!hideAlbumLink && song.albumId != null)
                   _item(Icons.album_rounded, 'Go to album', () {
                     close();

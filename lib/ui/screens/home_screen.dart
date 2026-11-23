@@ -220,7 +220,7 @@ class _DiscoverShelf extends ConsumerWidget {
               separatorBuilder: (_, _) => const SizedBox(width: 14),
               itemBuilder: (_, i) => SizedBox(
                 width: _width,
-                child: GestureDetector(
+                child: Tappable(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => ref.read(controlsProvider).playSongs(songs, index: i),
                   child: Column(
@@ -291,7 +291,7 @@ class _MixCard extends ConsumerWidget {
     final tag = 'home-mix-${seed.artistId}';
     return SizedBox(
       width: width,
-      child: GestureDetector(
+      child: Tappable(
         behavior: HitTestBehavior.opaque,
         onTap: () => context.openMix(
           seed.artistId,

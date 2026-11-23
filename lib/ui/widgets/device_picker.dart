@@ -11,11 +11,16 @@ import 'common.dart';
 /// How a device is named in "Playing on …".
 String deviceLabel(ConnectDevice d) => switch (d.kind) {
   'pc' => 'your PC',
+  'tv' => 'your TV',
   'phone' => 'your phone',
   _ => d.name.isEmpty ? 'another device' : d.name,
 };
 
-IconData _deviceIcon(String kind) => kind == 'pc' ? Icons.computer_rounded : Icons.smartphone_rounded;
+IconData _deviceIcon(String kind) => switch (kind) {
+  'pc' => Icons.computer_rounded,
+  'tv' => Icons.tv_rounded,
+  _ => Icons.smartphone_rounded,
+};
 
 /// Opens the device list. Hidden when Sonar Connect isn't running.
 class DeviceButton extends ConsumerWidget {
@@ -145,8 +150,16 @@ class _DevicePickerState extends ConsumerState<_DevicePicker> {
               child: Text('Play on', style: text.titleLarge),
             ),
             _DeviceRow(
-              icon: pc ? Icons.computer_rounded : Icons.smartphone_rounded,
-              title: pc ? 'This PC' : 'This phone',
+              icon: onTv
+                  ? Icons.tv_rounded
+                  : pc
+                  ? Icons.computer_rounded
+                  : Icons.smartphone_rounded,
+              title: onTv
+                  ? 'This TV'
+                  : pc
+                  ? 'This PC'
+                  : 'This phone',
               subtitle: target != null
                   ? 'Move playback here'
                   : here == null
@@ -161,6 +174,7 @@ class _DevicePickerState extends ConsumerState<_DevicePicker> {
                 icon: _deviceIcon(d.kind),
                 title: switch (d.kind) {
                   'pc' => 'Your PC',
+                  'tv' => 'Your TV',
                   'phone' => 'Your phone',
                   _ => d.name,
                 },

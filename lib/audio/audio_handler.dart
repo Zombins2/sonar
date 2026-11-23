@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:just_audio/just_audio.dart';
 
+import '../core/platform.dart';
 import '../data/db/database.dart';
 import '../data/discovery.dart';
 import '../data/handoff.dart';
@@ -68,6 +70,7 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
   final AppDatabase _db;
   final AudioPlayer _player = AudioPlayer();
+  AppLifecycleListener? _leavingScreen;
   final _errors = StreamController<String>.broadcast();
 
   SubsonicClient? _client;
@@ -214,6 +217,18 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     await session.configure(const AudioSessionConfiguration.music());
     // Pause when headphones are unplugged / Bluetooth disconnects.
     session.becomingNoisyEventStream.listen((_) => pause());
+    // On the TV, pause when Sonar leaves the screen (Home, another app, or
+    // closing it): a TV has no lock-screen or notification controls, so
+    // music playing on out of sight could only be stopped by coming back.
+    if (onTv) {
+      // Every way off the screen passes through "hidden" (Flutter fills in
+      // the steps when the TV reports paused or closed).
+      _leavingScreen = AppLifecycleListener(
+        onHide: () {
+          if (_player.playing) unawaited(pause());
+        },
+      );
+    }
 
     _player.playbackEventStream.listen(
       _broadcastState,
@@ -868,13 +883,18 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     return _player.loopMode == LoopMode.all && _songs.isNotEmpty ? _songs.first : null;
   }
 
-  bool _wantsCrossfade(int i) => shouldCrossfade(
-    seconds: crossfade,
-    current: _songs[i],
-    next: _songAfter(i),
-    repeatOne: _player.loopMode == LoopMode.one,
-    stopAfterTrack: sleep.value?.endOfTrack == true,
-  );
+  /// Never on the TV: a crossfade needs a second player for the incoming
+  /// song, and a Samsung TV stops the playing one when another opens (songs
+  /// went quiet ~20 s from the end, when the second player was loaded).
+  bool _wantsCrossfade(int i) =>
+      !onTv &&
+      shouldCrossfade(
+        seconds: crossfade,
+        current: _songs[i],
+        next: _songAfter(i),
+        repeatOne: _player.loopMode == LoopMode.one,
+        stopAfterTrack: sleep.value?.endOfTrack == true,
+      );
 
   void _maybeCrossfade(Duration position) {
     if (_fading || _crossfadeTimer != null) return;
@@ -1093,6 +1113,7 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
   }
 
   Future<void> dispose() async {
+    _leavingScreen?.dispose();
     _stopCrossfade();
     await _tail?.dispose();
     await _player.dispose();

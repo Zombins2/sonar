@@ -15,6 +15,15 @@ Python standard library only. Plain HTTP both ways:
   POST /discover/keep    Bearer session, {songs: [Navidrome song ids]} -> {done, failed}
   POST /discover/remove  Bearer session, {songs: [...]} -> {done, failed}
                  503 {"discover": "off"} unless the installer turned Discover on.
+  GET  /visuals          Bearer session -> {visuals, used, max, convert} (visuals.py)
+  POST /visuals/upload?kind=album|artist|song|pool&target=ID
+                 Bearer session, the raw video or GIF as the body -> {visual}.
+                 400 bad kind/target, 413 too big, 415 not a video, 507 no
+                 space, 503 no ffmpeg.
+  POST /visuals/delete   Bearer session, {id} -> 200 / 404
+  GET  /visuals/ID.mp4, /visuals/ID.jpg
+                 The loop and its still, with Range. Bearer session, or
+                 ?session=... for video players that can't send headers.
 
 Logins are checked with Navidrome's `ping` using the app's own token (t, s),
 which arrive in the request body, never the URL. Tokens, salts and sessions
@@ -38,6 +47,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import discover as discover_mod
+import visuals as visuals_mod
 
 MAX_BODY = 2 * 1024 * 1024
 MAX_DEVICES = 8
@@ -223,7 +233,7 @@ def _song_ids(body: dict) -> list[str] | None:
     return list(dict.fromkeys(songs))
 
 
-def make_handler(hub: Hub, check, scan=lambda: "off", discover=None):
+def make_handler(hub: Hub, check, scan=lambda: "off", discover=None, visuals=None):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "SonarConnect/1"
@@ -260,11 +270,16 @@ def make_handler(hub: Hub, check, scan=lambda: "off", discover=None):
                 return None
             return body if isinstance(body, dict) else None
 
-        def _device(self) -> Device | None:
+        def _device(self, allow_query: bool = False) -> Device | None:
             auth = self.headers.get("Authorization") or ""
-            if not auth.startswith("Bearer "):
+            if auth.startswith("Bearer "):
+                session = auth[len("Bearer ") :].strip()
+            elif allow_query:
+                # Only for loop files: a video player can't always send headers.
+                session = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("session", [""])[0]
+            else:
                 return None
-            device = hub.device(auth[len("Bearer ") :].strip())
+            device = hub.device(session)
             if device is not None:
                 device.last_seen = time.monotonic()
             return device
@@ -278,11 +293,130 @@ def make_handler(hub: Hub, check, scan=lambda: "off", discover=None):
             except OSError:
                 return True
 
+        def _send_file(self, path, content_type: str) -> None:
+            """A file, or the part of it a Range asks for (players seek and loop)."""
+            size = path.stat().st_size
+            start, end = 0, size - 1
+            rng = self.headers.get("Range") or ""
+            partial = rng.startswith("bytes=") and "," not in rng
+            if partial:
+                first, _, last = rng[6:].partition("-")
+                try:
+                    if first:
+                        start = int(first)
+                        end = min(int(last), size - 1) if last else size - 1
+                    else:
+                        start = max(size - int(last), 0)
+                except ValueError:
+                    partial = False
+                    start, end = 0, size - 1
+                if partial and start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+            self.send_response(206 if partial else 200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Cache-Control", "private, max-age=86400")
+            if partial:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(256 * 1024, left))
+                    if not chunk:
+                        break
+                    try:
+                        self.wfile.write(chunk)
+                    except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                        return
+                    left -= len(chunk)
+
+        def _visual_file(self, path: str) -> None:
+            if visuals is None:
+                return self._send(503, {"visuals": "off"})
+            device = self._device(allow_query=True)
+            if device is None:
+                return self._send(401)
+            name = path[len("/visuals/") :]
+            visual_id, _, ext = name.partition(".")
+            file = visuals.file(device.account, visual_id, ext)
+            if file is None:
+                return self._send(404)
+            return self._send_file(file, "video/mp4" if ext == "mp4" else "image/jpeg")
+
+        def _upload(self) -> None:
+            device = self._device()
+            if device is None:
+                return self._send(401)
+            if visuals is None:
+                return self._send(503, {"visuals": "off"})
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            kind = q.get("kind", [""])[0]
+            target = q.get("target", [""])[0]
+            try:
+                length = int(self.headers.get("Content-Length") or "0")
+            except ValueError:
+                return self._send(400)
+            if length <= 0:
+                return self._send(400)
+            if length > visuals.max_upload:
+                self.close_connection = True  # The body isn't read.
+                return self._send(413, {"max": visuals.max_upload})
+            upload = visuals.new_upload_file()
+            try:
+                with open(upload, "wb") as f:
+                    left = length
+                    while left > 0:
+                        chunk = self.rfile.read(min(256 * 1024, left))
+                        if not chunk:
+                            return self._send(400)
+                        f.write(chunk)
+                        left -= len(chunk)
+                try:
+                    item = visuals.add(device.account, kind, target, upload)
+                except visuals_mod.VisualsError as e:
+                    return self._send(e.status, {"visuals": e.reason})
+                log(f"visuals: added a loop for {kind}")
+                return self._send(200, {"visual": item})
+            finally:
+                upload.unlink(missing_ok=True)
+
         # --- routes
+        def do_HEAD(self) -> None:  # noqa: N802
+            path = self._path()
+            if path.startswith("/visuals/"):
+                return self._visual_file(path)
+            return self._send(404)
+
         def do_GET(self) -> None:  # noqa: N802
             path = self._path()
             if path == "/health":
                 return self._send(200, {"ok": True})
+            if path == "/visuals":
+                device = self._device()
+                if device is None:
+                    return self._send(401)
+                if visuals is None:
+                    return self._send(503, {"visuals": "off"})
+                return self._send(
+                    200,
+                    {
+                        "visuals": visuals.list(device.account),
+                        "used": visuals.used(),
+                        "max": visuals.max_total,
+                        "convert": visuals.can_convert,
+                    },
+                )
+            if path.startswith("/visuals/"):
+                return self._visual_file(path)
             if path == "/discover":
                 if self._device() is None:
                     return self._send(401)
@@ -335,6 +469,8 @@ def make_handler(hub: Hub, check, scan=lambda: "off", discover=None):
 
         def do_POST(self) -> None:  # noqa: N802
             path = self._path()
+            if path == "/visuals/upload":
+                return self._upload()  # A raw file, not JSON.
             body = self._body()
             if body is None:
                 return self._send(400)
@@ -360,6 +496,11 @@ def make_handler(hub: Hub, check, scan=lambda: "off", discover=None):
                 result = scan()
                 status = {"started": 200, "recent": 200, "failed": 502, "off": 503}[result]
                 return self._send(status, {"scan": result})
+            if path == "/visuals/delete":
+                if visuals is None:
+                    return self._send(503, {"visuals": "off"})
+                visual_id = str(body.get("id") or "")
+                return self._send(200 if visuals.delete(device.account, visual_id) else 404)
             if path in ("/discover/keep", "/discover/remove"):
                 if discover is None:
                     return self._send(503, {"discover": "off"})
@@ -403,9 +544,12 @@ def serve(
     admin_user: str = "",
     admin_password: str = "",
     discover=None,
+    visuals=None,
 ) -> ThreadingHTTPServer:
     scan = make_scanner(navidrome_url, admin_user, admin_password)
-    server = ThreadingHTTPServer((host, port), make_handler(Hub(), make_checker(navidrome_url), scan, discover))
+    server = ThreadingHTTPServer(
+        (host, port), make_handler(Hub(), make_checker(navidrome_url), scan, discover, visuals)
+    )
     server.daemon_threads = True
     return server
 
@@ -423,6 +567,14 @@ if __name__ == "__main__":
         log("discover off")
     else:
         prepare_discover(discover)
+    visuals = visuals_mod.from_env(os.environ.get("STATE_DIR", "/state"))
+    log("visuals on" + ("" if visuals.can_convert else " (no ffmpeg: loops can't be added)"))
     serve(
-        port, navidrome, host=host, admin_user=admin_user, admin_password=admin_password, discover=discover
+        port,
+        navidrome,
+        host=host,
+        admin_user=admin_user,
+        admin_password=admin_password,
+        discover=discover,
+        visuals=visuals,
     ).serve_forever()

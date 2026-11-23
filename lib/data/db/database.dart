@@ -57,7 +57,12 @@ class DownloadedCollections extends Table {
 
 @DriftDatabase(tables: [ApiCache, KeyValues, DownloadedSongs, DownloadedCollections])
 class AppDatabase extends _$AppDatabase implements ResponseCache {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'sonar'));
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? openExecutor?.call() ?? driftDatabase(name: 'sonar'));
+
+  /// Opens the app's database instead of drift_flutter. The TV app sets it:
+  /// drift_flutter loads the sqlite3 library its own way, which a TV doesn't
+  /// have, and gives no hook into the isolate it opens the database on.
+  static QueryExecutor Function()? openExecutor;
 
   @override
   int get schemaVersion => 2;

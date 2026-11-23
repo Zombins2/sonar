@@ -26,7 +26,7 @@ class AlbumCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final tag = '$heroPrefix-${album.id}';
     final text = Theme.of(context).textTheme;
-    final card = GestureDetector(
+    final card = Tappable(
       onTap: () => context.openAlbum(album.id, heroTag: tag, preview: album),
       onLongPress: () => showAlbumQuickActions(context, album),
       onSecondaryTap: () => showAlbumQuickActions(context, album),
@@ -85,7 +85,8 @@ class ArtistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: width,
-    child: GestureDetector(
+    child: Tappable(
+      radius: 999,
       onTap: () => context.openArtist(artist.id),
       behavior: HitTestBehavior.opaque,
       child: Column(
@@ -147,7 +148,7 @@ class PlaylistCard extends StatelessWidget {
   final Playlist playlist;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Tappable(
     onTap: () => context.openPlaylist(playlist.id, preview: playlist),
     onLongPress: () => showPlaylistQuickActions(context, playlist),
     onSecondaryTap: () => showPlaylistQuickActions(context, playlist),

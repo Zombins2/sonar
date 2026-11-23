@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../audio/transitions.dart';
 import '../../core/nav.dart';
 import '../../core/platform.dart';
+import '../../core/scene_style.dart';
 import '../../core/theme.dart';
 import '../../data/discover/discover.dart';
 import '../../data/subsonic/subsonic_client.dart';
@@ -156,7 +157,8 @@ class SettingsScreen extends ConsumerWidget {
         value: stream.autoplay,
         onChanged: (v) => ref.read(settingsProvider.notifier).set(autoplay: v),
       ),
-      const _CrossfadeTile(),
+      // Not on the TV: it can play only one song at a time (audio_handler.dart).
+      if (!onTv) const _CrossfadeTile(),
       SwitchListTile(
         secondary: const Icon(Icons.equalizer_rounded),
         title: const Text('Even out volume'),
@@ -177,6 +179,8 @@ class SettingsScreen extends ConsumerWidget {
         value: stream.onlineLyrics,
         onChanged: (v) => ref.read(settingsProvider.notifier).set(onlineLyrics: v),
       ),
+      const _Header('Visuals'),
+      const _SceneTile(),
       if (ref.watch(soulbeetAvailableProvider)) ...[const _Header('Discover'), const _DiscoverTiles()],
       if (isDesktopPlatform) ...[
         const _Header('Keyboard shortcuts'),
@@ -372,15 +376,17 @@ class _CrossfadeTileState extends ConsumerState<_CrossfadeTile> {
         Padding(
           // The track starts under the title text and ends under the switches.
           padding: const EdgeInsets.fromLTRB(38, 0, 12, 0),
-          child: Slider(
-            value: seconds.toDouble(),
-            max: crossfadeMax.toDouble(),
-            divisions: crossfadeMax,
-            onChanged: (v) => setState(() => _dragging = v),
-            onChangeEnd: (v) {
-              ref.read(settingsProvider.notifier).set(crossfade: v.round());
-              setState(() => _dragging = null);
-            },
+          child: ArrowsLeaveSlider(
+            child: Slider(
+              value: seconds.toDouble(),
+              max: crossfadeMax.toDouble(),
+              divisions: crossfadeMax,
+              onChanged: (v) => setState(() => _dragging = v),
+              onChangeEnd: (v) {
+                ref.read(settingsProvider.notifier).set(crossfade: v.round());
+                setState(() => _dragging = null);
+              },
+            ),
           ),
         ),
       ],
@@ -408,4 +414,56 @@ class _QualityTile extends StatelessWidget {
       onChanged: (v) => v == null ? null : onChanged(v),
     ),
   );
+}
+
+/// Now Playing's moving background (widgets/scenes.dart).
+class _SceneTile extends ConsumerWidget {
+  const _SceneTile();
+
+  static String label(String setting) => switch (setting) {
+    sceneOff => "Off: the cover's colours glow softly",
+    sceneAuto => 'Changes with each song',
+    _ => SceneStyle.values.where((s) => s.name == setting).firstOrNull?.label ?? 'Off',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final setting = ref.watch(sceneSettingProvider);
+    return ListTile(
+      key: const ValueKey('scene-setting'),
+      leading: const Icon(Icons.blur_on_rounded),
+      title: const Text('Moving background'),
+      subtitle: Text(label(setting)),
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        builder: (sheet) => SafeArea(
+          child: RadioGroup<String>(
+            groupValue: setting,
+            onChanged: (v) {
+              if (v != null) ref.read(sceneSettingProvider.notifier).set(v);
+              Navigator.of(sheet).pop();
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                    "Behind Now Playing, in the colours of the song's cover. Lyrics show on top.",
+                    style: TextStyle(color: SonarColors.textSecondary),
+                  ),
+                ),
+                for (final v in [sceneOff, sceneAuto, for (final s in SceneStyle.values) s.name])
+                  RadioListTile<String>(
+                    key: ValueKey('scene-$v'),
+                    value: v,
+                    title: Text(v == sceneOff ? 'Off' : label(v)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

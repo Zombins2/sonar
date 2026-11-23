@@ -53,6 +53,33 @@ void main() {
         );
       }
     });
+
+    test('the TV build also allows plain http to home-network addresses', () {
+      String tv(String url) => SubsonicClient.normaliseUrl(url, allowHomeNetwork: true);
+      for (final home in [
+        'http://192.168.1.40:4533',
+        'http://10.0.0.5',
+        'http://172.16.0.9:4533',
+        'http://172.31.255.1',
+      ]) {
+        expect(tv('$home/'), home);
+      }
+      expect(tv('192.168.1.40:4533'), 'http://192.168.1.40:4533', reason: 'a bare home address means http');
+      expect(tv('host.ts.net'), 'https://host.ts.net', reason: 'a bare name still means https');
+      expect(tv('http://localhost:4533'), 'http://localhost:4533');
+      for (final outside in [
+        'http://8.8.8.8',
+        'http://172.32.0.1',
+        'http://172.15.0.1',
+        'http://192.169.1.1',
+        'http://192.168.1.300',
+        'http://192.168.1.20.nip.io',
+        'http://home.lan',
+        'http://host.ts.net',
+      ]) {
+        expect(() => tv(outside), throwsA(isA<SubsonicException>()), reason: '$outside is not a home-network address');
+      }
+    });
   });
 
   group('responses', () {

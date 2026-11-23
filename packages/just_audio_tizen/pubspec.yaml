@@ -1,0 +1,22 @@
+name: just_audio_tizen
+description: "just_audio for Samsung TVs (Tizen), on top of Samsung's audioplayers_tizen player."
+publish_to: 'none'
+version: 0.1.0
+
+# Built with flutter-tizen's own Flutter (audioplayers needs 3.44 or later),
+# so this package is only used by the TV app in tv/, never by the main app.
+environment:
+  sdk: ^3.11.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  just_audio_platform_interface: ^4.6.0
+  audioplayers_platform_interface: ^7.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  just_audio: ^0.10.6
+  flutter_lints: ^6.0.0

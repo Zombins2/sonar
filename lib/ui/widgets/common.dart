@@ -3,10 +3,105 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/platform.dart';
 import '../../core/theme.dart';
 import '../../data/musicbrainz/musicbrainz_client.dart';
 import '../../data/soulbeet/soulbeet_client.dart';
 import '../../data/subsonic/subsonic_client.dart';
+
+/// On the TV, Up and Down move on from [child]'s slider; Left and Right
+/// still change it. Flutter's sliders otherwise keep all four arrow keys, so
+/// the remote got stuck on the first one it reached.
+class ArrowsLeaveSlider extends StatelessWidget {
+  const ArrowsLeaveSlider({super.key, required this.child, this.tv});
+  final Widget child;
+
+  /// Default: [onTv].
+  final bool? tv;
+
+  @override
+  Widget build(BuildContext context) => tv ?? onTv
+      ? MediaQuery(
+          data: MediaQuery.of(context).copyWith(navigationMode: NavigationMode.directional),
+          child: child,
+        )
+      : child;
+}
+
+/// A [GestureDetector] that the TV remote can also reach: on the TV it takes
+/// focus, shows the highlight, and OK taps it. Elsewhere it is just the
+/// GestureDetector. Cards and links that only had a GestureDetector were
+/// invisible to the remote's arrows.
+class Tappable extends StatefulWidget {
+  const Tappable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+    this.onSecondaryTap,
+    this.behavior,
+    this.radius = SonarRadius.art,
+    this.tv,
+  });
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onSecondaryTap;
+  final HitTestBehavior? behavior;
+
+  /// The highlight's corners.
+  final double radius;
+
+  /// Default: [onTv].
+  final bool? tv;
+
+  @override
+  State<Tappable> createState() => _TappableState();
+}
+
+class _TappableState extends State<Tappable> {
+  bool _highlight = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget;
+    final tap = GestureDetector(
+      onTap: w.onTap,
+      onLongPress: w.onLongPress,
+      onSecondaryTap: w.onSecondaryTap,
+      behavior: w.behavior,
+      child: w.child,
+    );
+    if (!(w.tv ?? onTv)) return tap;
+    return FocusableActionDetector(
+      enabled: w.onTap != null,
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            w.onTap?.call();
+            return null;
+          },
+        ),
+      },
+      onShowFocusHighlight: (on) => setState(() => _highlight = on),
+      // The TV's highlight (theme.dart): a white ring, over the card, and a
+      // soft white lift behind it (over the card it would wash out the art).
+      child: AnimatedContainer(
+        duration: SonarMotion.fast,
+        curve: SonarMotion.curve,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(w.radius),
+          color: _highlight ? tvFocusColor : const Color(0x00FFFFFF),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(w.radius),
+          border: Border.all(color: _highlight ? tvFocusRing.color : const Color(0x00FFFFFF), width: tvFocusRing.width),
+        ),
+        child: tap,
+      ),
+    );
+  }
+}
 
 String formatDuration(Duration d) {
   final h = d.inHours, m = d.inMinutes.remainder(60), s = d.inSeconds.remainder(60);
@@ -148,27 +243,43 @@ class LoadingState extends StatelessWidget {
       const Center(child: SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 2.5)));
 }
 
-/// Large round play button in the current accent colour.
-class PlayButton extends StatelessWidget {
+/// Large round play button in the current accent colour. On the TV, focus
+/// rings it in white, a little apart, and it grows a touch.
+class PlayButton extends StatefulWidget {
   const PlayButton({super.key, required this.color, required this.onPressed, this.size = 56, this.playing = false});
   final Color color;
   final VoidCallback? onPressed;
   final double size;
   final bool playing;
 
+  /// How much it grows while focused on the TV.
+  static const focusGrow = 1.08;
+
+  @override
+  State<PlayButton> createState() => _PlayButtonState();
+}
+
+class _PlayButtonState extends State<PlayButton> {
+  bool _focused = false;
+
   @override
   Widget build(BuildContext context) {
+    final PlayButton(:color, :onPressed, :size, :playing) = widget;
     final fg = ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black;
-    return Material(
+    final ring = onTv && _focused;
+    final button = Material(
       color: color,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
+        onFocusChange: (f) => setState(() => _focused = f),
+        // The ring shows focus; a tint over the disc would only dull it.
+        focusColor: onTv ? const Color(0x00000000) : null,
         onTap: onPressed == null
             ? null
             : () {
                 HapticFeedback.lightImpact();
-                onPressed!();
+                onPressed();
               },
         child: SizedBox.square(
           dimension: size,
@@ -188,7 +299,37 @@ class PlayButton extends StatelessWidget {
         ),
       ),
     );
+    if (!onTv) return button;
+    return AnimatedScale(
+      scale: ring ? PlayButton.focusGrow : 1,
+      duration: SonarMotion.fast,
+      curve: SonarMotion.curve,
+      child: CustomPaint(
+        key: const ValueKey('play-ring'),
+        foregroundPainter: ring ? const _GapRing() : null,
+        child: button,
+      ),
+    );
   }
+}
+
+/// [tvFocusRing] round a circle, a few pixels out from it.
+class _GapRing extends CustomPainter {
+  const _GapRing();
+  static const gap = 4.0;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawCircle(
+    size.center(Offset.zero),
+    size.shortestSide / 2 + gap + tvFocusRing.width / 2,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = tvFocusRing.width
+      ..color = tvFocusRing.color,
+  );
+
+  @override
+  bool shouldRepaint(_GapRing old) => false;
 }
 
 /// App bar for pages with a big header: see-through over the header, then

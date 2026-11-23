@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../data/subsonic/subsonic_client.dart';
+import 'loops.dart';
 
 /// Sonar Connect: this account's other devices, what they're playing, and
 /// commands between them, through the relay beside Navidrome
@@ -128,11 +129,20 @@ Stream<T> valueStream<T>(ValueListenable<T> v) {
   return c.stream;
 }
 
-/// The relay's address for a server: beside Navidrome at `/sonar-connect`,
-/// or straight to its port for a login to this same computer.
+/// The relay's own port on the server.
+const connectPort = 4534;
+
+/// The relay's address for a server: beside Navidrome at `/sonar-connect`
+/// (Tailscale serves both), or straight to its port for a login to this same
+/// computer or, from the TV, to the server's home-network address (a TV
+/// can't join Tailscale; the server publishes the port on the home network
+/// for it, see server/README.md).
 Uri connectBaseFor(String serverUrl) {
   final uri = Uri.parse(serverUrl.trim());
-  if (uri.scheme == 'http' && SubsonicClient.isLoopback(uri.host)) return Uri.parse('http://127.0.0.1:4534');
+  if (uri.scheme == 'http' && SubsonicClient.isLoopback(uri.host)) return Uri.parse('http://127.0.0.1:$connectPort');
+  if (uri.scheme == 'http' && SubsonicClient.isHomeNetwork(uri.host)) {
+    return Uri(scheme: 'http', host: uri.host, port: connectPort);
+  }
   final path = uri.path.endsWith('/') ? uri.path.substring(0, uri.path.length - 1) : uri.path;
   return Uri(scheme: uri.scheme, host: uri.host, port: uri.hasPort ? uri.port : null, path: '$path/sonar-connect');
 }
@@ -407,6 +417,65 @@ class ConnectClient {
     } catch (_) {
       throw const ConnectUnavailable('Can\'t reach Sonar Connect.');
     }
+  }
+
+  // ---- Loops (server/sonar_connect/visuals.py) ----
+
+  /// This account's loops; empty when the server has them off.
+  Future<List<Loop>> loops() async {
+    final (status, body) = await _discoverCall('GET', '/visuals', null);
+    if (status == 503) return const [];
+    if (status != 200) throw const ConnectUnavailable("The server couldn't list the loops.");
+    final list = body['visuals'] is List ? body['visuals']! as List : const [];
+    return [for (final j in list) ?Loop.fromJson(j)];
+  }
+
+  /// Uploads [file] (a video or GIF) as a loop for [kind] [target]. The
+  /// server converts it before answering, which can take a minute.
+  Future<Loop> addLoop(LoopKind kind, String target, File file) async {
+    final session = _session;
+    if (session == null) throw const ConnectUnavailable('Not connected to Sonar Connect.');
+    final int status;
+    final Map<String, Object?> body;
+    try {
+      final url = _url('/visuals/upload').replace(queryParameters: {'kind': kind.name, 'target': target});
+      final request = await _http.postUrl(url).timeout(const Duration(seconds: 10));
+      request.headers
+        ..set(HttpHeaders.authorizationHeader, 'Bearer $session')
+        ..contentType = ContentType.binary;
+      // The relay reads Content-Length; a chunked body would arrive empty.
+      request.contentLength = await file.length();
+      await request.addStream(file.openRead());
+      final response = await request.close().timeout(const Duration(minutes: 6));
+      status = response.statusCode;
+      final text = await response.transform(utf8.decoder).join().timeout(const Duration(seconds: 10));
+      final json = text.isEmpty ? null : jsonDecode(text);
+      body = json is Map<String, Object?> ? json : const {};
+    } catch (_) {
+      throw const ConnectUnavailable("Couldn't send the loop to Sonar Connect.");
+    }
+    final loop = status == 200 ? Loop.fromJson(body['visual']) : null;
+    if (loop != null) return loop;
+    throw ConnectUnavailable(switch (status) {
+      413 => 'That file is too big (50 MB at most).',
+      415 => "That isn't a video or GIF Sonar can read.",
+      507 => 'No room left for loops on the server.',
+      503 => "The server can't convert videos (no ffmpeg).",
+      _ => "The server couldn't add that loop.",
+    });
+  }
+
+  Future<void> removeLoop(String id) async {
+    final (status, _) = await _discoverCall('POST', '/visuals/delete', {'id': id});
+    if (status != 200 && status != 404) throw const ConnectUnavailable("The server couldn't remove that loop.");
+  }
+
+  /// Where a video player can fetch a loop ([still]: its still frame). The
+  /// session goes in the address, as players can't send headers.
+  Uri? loopUrl(String id, {bool still = false}) {
+    final session = _session;
+    if (session == null) return null;
+    return _url('/visuals/$id.${still ? 'jpg' : 'mp4'}').replace(queryParameters: {'session': session});
   }
 
   /// Shows a change on another device straight away, ahead of it reporting

@@ -16,41 +16,85 @@ import '../ui/screens/search_screen.dart';
 import '../ui/screens/settings_screen.dart';
 import '../ui/shell/app_shell.dart';
 import 'nav.dart';
+import 'platform.dart';
 import 'theme.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
+/// A page inside the tabs (next to the sidebar and player bar).
+///
+/// Each page is its own focus scope, and by default the remote's arrows stop
+/// at its edge, so on the TV they could never reach the sidebar or the player
+/// bar. There the page lets them carry on into the surrounding layout.
+GoRoute _tabPage(String path, GoRouterWidgetBuilder builder, {List<RouteBase> routes = const []}) => onTv
+    ? GoRoute(
+        path: path,
+        pageBuilder: (context, state) => _TvPage(
+          key: state.pageKey,
+          name: state.name ?? state.path,
+          restorationId: state.pageKey.value,
+          child: builder(context, state),
+        ),
+        routes: routes,
+      )
+    : GoRoute(path: path, builder: builder, routes: routes);
+
+class _TvPage extends Page<void> {
+  const _TvPage({super.key, super.name, super.restorationId, required this.child});
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => _TvPageRoute(this);
+}
+
+/// MaterialPage's route, except the arrows may leave it.
+class _TvPageRoute extends PageRoute<void> with MaterialRouteTransitionMixin<void> {
+  _TvPageRoute(_TvPage page)
+    : super(settings: page, directionalTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope);
+
+  _TvPage get _page => settings as _TvPage;
+
+  @override
+  Widget buildContent(BuildContext context) => _page.child;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  String get debugLabel => '${super.debugLabel}(${_page.name})';
+}
+
 /// Album / artist / playlist pages, nested under each tab.
 List<RouteBase> _detailRoutes() => [
-  GoRoute(
-    path: 'album/:id',
-    builder: (_, s) => AlbumScreen(id: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
+  _tabPage(
+    'album/:id',
+    (_, s) => AlbumScreen(id: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
   ),
-  GoRoute(
-    path: 'artist/:id',
-    builder: (_, s) => ArtistScreen(id: s.pathParameters['id']!),
+  _tabPage(
+    'artist/:id',
+    (_, s) => ArtistScreen(id: s.pathParameters['id']!),
   ),
-  GoRoute(
-    path: 'playlist/:id',
-    builder: (_, s) => PlaylistScreen(id: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
+  _tabPage(
+    'playlist/:id',
+    (_, s) => PlaylistScreen(id: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
   ),
-  GoRoute(
-    path: 'mix/:id',
-    builder: (_, s) => MixScreen(artistId: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
+  _tabPage(
+    'mix/:id',
+    (_, s) => MixScreen(artistId: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
   ),
-  GoRoute(
-    path: 'genre/:name',
-    builder: (_, s) => GenreScreen(name: s.pathParameters['name']!, color: s.extra is Color ? s.extra! as Color : null),
+  _tabPage(
+    'genre/:name',
+    (_, s) => GenreScreen(name: s.pathParameters['name']!, color: s.extra is Color ? s.extra! as Color : null),
   ),
   // Get music (Soulbeet): search, then the albums on their way.
-  GoRoute(
-    path: 'get-music',
-    builder: (_, s) => GetMusicScreen(initialQuery: s.extra is String ? s.extra! as String : null),
-    routes: [GoRoute(path: 'downloads', builder: (_, _) => const MusicDownloadsScreen())],
+  _tabPage(
+    'get-music',
+    (_, s) => GetMusicScreen(initialQuery: s.extra is String ? s.extra! as String : null),
+    routes: [_tabPage('downloads', (_, _) => const MusicDownloadsScreen())],
   ),
-  GoRoute(path: 'discover', builder: (_, _) => const DiscoverScreen()),
+  _tabPage('discover', (_, _) => const DiscoverScreen()),
   // Wide windows open settings inside the page area, keeping the sidebar and player bar.
-  GoRoute(path: 'settings', builder: (_, _) => const SettingsScreen()),
+  _tabPage('settings', (_, _) => const SettingsScreen()),
 ];
 
 /// Slides up from the bottom, like opening a sheet.
@@ -94,13 +138,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
           StatefulShellBranch(
-            routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen(), routes: _detailRoutes())],
+            routes: [_tabPage('/home', (_, _) => const HomeScreen(), routes: _detailRoutes())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/search', builder: (_, _) => const SearchScreen(), routes: _detailRoutes())],
+            routes: [_tabPage('/search', (_, _) => const SearchScreen(), routes: _detailRoutes())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/library', builder: (_, _) => const LibraryScreen(), routes: _detailRoutes())],
+            routes: [_tabPage('/library', (_, _) => const LibraryScreen(), routes: _detailRoutes())],
           ),
         ],
       ),

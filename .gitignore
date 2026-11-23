@@ -52,3 +52,6 @@ server/sonar_connect/.env
 server/downloads/
 server/share/
 server/getmusic/
+
+# Build output of the local packages (tests, Tizen builds).
+packages/*/build/

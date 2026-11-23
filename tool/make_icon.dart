@@ -4,6 +4,7 @@
 //   phone cuts to its own shape; the mark doubles as the themed-icon layer)
 //   and the same rounded square as Windows for phones before Android 8.
 // - iPhone: every size in ios/Runner/Assets.xcassets/AppIcon.appiconset.
+// - Samsung TV: tv/tizen/shared/res/ic_launcher.png.
 //
 //   flutter test tool/make_icon.dart
 library;
@@ -94,6 +95,8 @@ void main() {
       File('build/app_icon_256.png').writeAsBytesSync(images.last.$2);
       await _android();
       await _ios();
+      // Samsung TV (tv/): the same rounded square, at the size TVs show.
+      File('tv/tizen/shared/res/ic_launcher.png').writeAsBytesSync(await _render(512));
     });
   });
 }

@@ -110,6 +110,10 @@ class _SonarAppState extends ConsumerState<SonarApp> {
     switch (s) {
       case PlayerShortcut.playPause:
         if (controls.currentSong != null) playing ? controls.pause() : controls.play();
+      case PlayerShortcut.play:
+        if (controls.currentSong != null && !playing) controls.play();
+      case PlayerShortcut.pause:
+        if (playing) controls.pause();
       case PlayerShortcut.next:
         controls.skipToNext();
       case PlayerShortcut.previous:
@@ -147,7 +151,13 @@ class _SonarAppState extends ConsumerState<SonarApp> {
     theme: buildSonarTheme(),
     themeMode: ThemeMode.dark,
     scrollBehavior: const _SonarScrollBehavior(),
-    builder: isDesktopPlatform ? (context, child) => DesktopShortcuts(onShortcut: _shortcut, child: child!) : null,
+    builder: isDesktopPlatform
+        ? (context, child) => DesktopShortcuts(
+            onShortcut: _shortcut,
+            applies: (s) => shortcutApplies(s, tv: onTv, panelOpen: ref.read(desktopPanelProvider) != null),
+            child: child!,
+          )
+        : null,
     routerConfig: ref.watch(routerProvider),
   );
 }

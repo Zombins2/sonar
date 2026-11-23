@@ -101,29 +101,51 @@ class SubsonicClient {
   }
 
   /// Validates and normalises a user-entered server URL. Throws [SubsonicException].
-  static String normaliseUrl(String input) {
+  ///
+  /// [allowHomeNetwork] (the TV build): plain http to a home-network address
+  /// too, since a TV can't join Tailscale. The password still never travels:
+  /// only the salted token does, which someone on the same network could
+  /// capture.
+  static String normaliseUrl(String input, {bool allowHomeNetwork = false}) {
     var url = input.trim();
     if (url.isEmpty) {
       throw const SubsonicException(SubsonicErrorKind.notHttps, 'Enter your server URL.');
     }
-    if (!url.contains('://')) url = 'https://$url';
+    if (!url.contains('://')) {
+      final bare = Uri.tryParse('http://$url');
+      url = allowHomeNetwork && bare != null && isHomeNetwork(bare.host) ? 'http://$url' : 'https://$url';
+    }
     final uri = Uri.tryParse(url);
     if (uri == null || uri.host.isEmpty) {
       throw const SubsonicException(SubsonicErrorKind.notHttps, 'That doesn\'t look like a valid URL.');
     }
     // Plain http only to this same computer (the desktop app next to its
     // server): that traffic never leaves the machine.
-    final local = uri.scheme == 'http' && _loopbackHosts.contains(uri.host);
+    final local =
+        uri.scheme == 'http' && (_loopbackHosts.contains(uri.host) || allowHomeNetwork && isHomeNetwork(uri.host));
     if (uri.scheme != 'https' && !local) {
-      throw const SubsonicException(
+      throw SubsonicException(
         SubsonicErrorKind.notHttps,
-        'The server URL must use https://. A Tailscale ts.net address or a reverse proxy with a certificate both work.',
+        allowHomeNetwork
+            ? 'The server URL must use https://, or http:// with a home-network address such as http://192.168.1.20:4533.'
+            : 'The server URL must use https://. A Tailscale ts.net address or a reverse proxy with a certificate both work.',
       );
     }
     return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
   }
 
   static const _loopbackHosts = {'localhost', '127.0.0.1', '[::1]', '::1'};
+
+  /// A private IPv4 address (10/8, 172.16/12, 192.168/16): one only reachable
+  /// inside a home or office network. Names don't count, since any name can
+  /// point anywhere.
+  static bool isHomeNetwork(String host) {
+    final m = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$').firstMatch(host);
+    if (m == null) return false;
+    final o = [for (var i = 1; i <= 4; i++) int.parse(m[i]!)];
+    if (o.any((n) => n > 255)) return false;
+    return o[0] == 10 || (o[0] == 172 && o[1] >= 16 && o[1] <= 31) || (o[0] == 192 && o[1] == 168);
+  }
 
   Map<String, String> _authParams() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';

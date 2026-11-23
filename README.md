@@ -197,5 +197,7 @@ After changing `lib/data/db/database.dart`, regenerate the database code with
 ## License
 
 MIT, see [`LICENSE`](LICENSE). Bundled third-party code keeps its own license:
-the Figtree font (SIL Open Font License, `assets/fonts/OFL.txt`) and the
+the Figtree font (SIL Open Font License, `assets/fonts/OFL.txt`), the
+lyrics fonts Fredoka, Quicksand and DM Serif Display (SIL Open Font License,
+`assets/fonts/scenes/*-OFL.txt`) and the
 patched plugins in `packages/` (MIT and BSD-3-Clause, each with its `LICENSE`).

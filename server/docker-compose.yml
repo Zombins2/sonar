@@ -21,7 +21,9 @@ services:
     image: deluan/navidrome:0.64.2
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${NAVIDROME_PORT:-4533}:4533"
+      # HOME_NETWORK_BIND=0.0.0.0 also opens it to the home network, for a
+      # Samsung TV (README.md, "A TV on the home network").
+      - "${HOME_NETWORK_BIND:-127.0.0.1}:${NAVIDROME_PORT:-4533}:4533"
     environment:
       ND_SCANSCHEDULE: "1h"
       ND_LOGLEVEL: "info"
@@ -51,7 +53,7 @@ services:
     # which only root may change.
     user: root
     ports:
-      - "127.0.0.1:${CONNECT_PORT:-4534}:4534"
+      - "${HOME_NETWORK_BIND:-127.0.0.1}:${CONNECT_PORT:-4534}:4534"
     environment:
       NAVIDROME_URL: *navidrome-url
       # A Navidrome admin login turns on instant rescans after Get music

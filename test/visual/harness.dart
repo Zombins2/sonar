@@ -66,6 +66,16 @@ Future<void> _loadFonts() async {
     figtree.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
   }
   await figtree.load();
+  // The lyrics fonts of the moving backgrounds.
+  for (final (family, file) in [
+    (SonarFonts.fredoka, 'Fredoka.ttf'),
+    (SonarFonts.quicksand, 'Quicksand.ttf'),
+    (SonarFonts.dmSerif, 'DMSerifDisplay-Regular.ttf'),
+  ]) {
+    final loader = FontLoader(family)
+      ..addFont(Future.value(ByteData.sublistView(File('assets/fonts/scenes/$file').readAsBytesSync())));
+    await loader.load();
+  }
   final icons = FontLoader('MaterialIcons')..addFont(Future.value(font('materialicons-regular.otf')));
   await icons.load();
 }
@@ -112,7 +122,8 @@ class Harness {
     void visit(RenderObject o) {
       if (o is RenderParagraph) {
         final family = o.text.style?.fontFamily;
-        if (family != SonarFonts.family && family != 'MaterialIcons') {
+        const sceneFonts = {SonarFonts.fredoka, SonarFonts.quicksand, SonarFonts.dmSerif};
+        if (family != SonarFonts.family && family != 'MaterialIcons' && !sceneFonts.contains(family)) {
           offFont.add('$screen: "${o.text.toPlainText()}" in $family');
         }
       }

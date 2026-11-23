@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../core/nav.dart';
+import '../../core/platform.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
 import '../../state/soulbeet_providers.dart';
@@ -48,17 +52,19 @@ class DesktopShell extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(width: 248, child: card(_Sidebar(shell: shell))),
+                  SizedBox(width: 248, child: card(_RemoteArea(name: 'Sidebar', child: _Sidebar(shell: shell)))),
                   const SizedBox(width: 8),
                   Expanded(
                     child: card(
-                      Column(
-                        children: [
-                          banner,
-                          Expanded(
-                            child: MediaQuery.removePadding(context: context, removeTop: true, child: shell),
-                          ),
-                        ],
+                      _RightToPlayer(
+                        child: Column(
+                          children: [
+                            banner,
+                            Expanded(
+                              child: MediaQuery.removePadding(context: context, removeTop: true, child: shell),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -71,11 +77,84 @@ class DesktopShell extends ConsumerWidget {
             ),
           ),
           const HandoffBanner(padding: EdgeInsets.fromLTRB(8, 8, 8, 0)),
-          const DesktopPlayerBar(),
+          const _RemoteArea(name: 'Player bar', child: DesktopPlayerBar()),
         ],
       ),
     );
   }
+}
+
+/// The player bar's Now Playing button, for [_RightToPlayer].
+final _nowPlayingButton = FocusNode(debugLabel: 'Now Playing button');
+
+/// On the TV, Right from the page's rightmost item goes straight to the
+/// player bar's Now Playing button, a quick way there instead of Down through
+/// the whole page. Right inside the page moves as usual.
+class _RightToPlayer extends StatefulWidget {
+  const _RightToPlayer({required this.child});
+  final Widget child;
+
+  @override
+  State<_RightToPlayer> createState() => _RightToPlayerState();
+}
+
+class _RightToPlayerState extends State<_RightToPlayer> {
+  final _page = FocusNode(debugLabel: 'Page', canRequestFocus: false, skipTraversal: true);
+
+  @override
+  void dispose() {
+    _page.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.arrowRight) return KeyEventResult.ignored;
+    final from = FocusManager.instance.primaryFocus;
+    // Flutter moves the focus as usual; once that's settled (focus changes
+    // apply a moment later), see whether it stayed on the page.
+    Timer.run(() {
+      final now = FocusManager.instance.primaryFocus;
+      final moved = now != from && now != null && now.ancestors.contains(_page);
+      if (!moved && mounted && _nowPlayingButton.canRequestFocus && _nowPlayingButton.context != null) {
+        _nowPlayingButton.requestFocus();
+      }
+    });
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      onTv ? Focus(focusNode: _page, onKeyEvent: _onKey, child: widget.child) : widget.child;
+}
+
+/// On the TV, a part of the layout the remote's arrows move within first,
+/// leaving it only at its edge. Without it, pressing Right along the player
+/// bar could jump to an album card scrolled out of sight behind the bar:
+/// Flutter counts those as being there.
+class _RemoteArea extends StatefulWidget {
+  const _RemoteArea({required this.name, required this.child});
+  final String name;
+  final Widget child;
+
+  @override
+  State<_RemoteArea> createState() => _RemoteAreaState();
+}
+
+class _RemoteAreaState extends State<_RemoteArea> {
+  late final _node = FocusScopeNode(
+    debugLabel: widget.name,
+    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+    directionalTraversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+  );
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => onTv ? FocusScope(node: _node, child: widget.child) : widget.child;
 }
 
 class _Sidebar extends ConsumerWidget {
@@ -266,7 +345,11 @@ class _SidePanel extends ConsumerWidget {
 /// Desktop's player: what's playing on the left, the transport and seek bar
 /// in the middle, panels and volume on the right.
 class DesktopPlayerBar extends ConsumerWidget {
-  const DesktopPlayerBar({super.key});
+  const DesktopPlayerBar({super.key, this.tv});
+
+  /// On the TV the remote sets the volume, so the bar has no volume control
+  /// (default: [onTv]).
+  final bool? tv;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -284,7 +367,7 @@ class DesktopPlayerBar extends ConsumerWidget {
           children: [
             Expanded(flex: 3, child: item == null ? const SizedBox() : _NowPlayingInfo(item: item)),
             Expanded(flex: 4, child: item == null ? const SizedBox() : const _Transport()),
-            Expanded(flex: 3, child: _BarActions(enabled: item != null)),
+            Expanded(flex: 3, child: _BarActions(enabled: item != null, volume: !(tv ?? onTv))),
           ],
         ),
       ),
@@ -497,14 +580,16 @@ class _TransportState extends ConsumerState<_Transport> {
                   inactiveTrackColor: const Color(0x33FFFFFF),
                   thumbColor: SonarColors.textPrimary,
                 ),
-                child: Slider(
-                  value: value,
-                  max: total <= 0 ? 1 : total,
-                  onChanged: total <= 0 ? null : (v) => setState(() => _dragging = v),
-                  onChangeEnd: (v) {
-                    handler.seek(Duration(milliseconds: v.round()));
-                    setState(() => _dragging = null);
-                  },
+                child: ArrowsLeaveSlider(
+                  child: Slider(
+                    value: value,
+                    max: total <= 0 ? 1 : total,
+                    onChanged: total <= 0 ? null : (v) => setState(() => _dragging = v),
+                    onChangeEnd: (v) {
+                      handler.seek(Duration(milliseconds: v.round()));
+                      setState(() => _dragging = null);
+                    },
+                  ),
                 ),
               ),
             ),
@@ -517,8 +602,9 @@ class _TransportState extends ConsumerState<_Transport> {
 }
 
 class _BarActions extends ConsumerWidget {
-  const _BarActions({required this.enabled});
+  const _BarActions({required this.enabled, required this.volume});
   final bool enabled;
+  final bool volume;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -542,9 +628,10 @@ class _BarActions extends ConsumerWidget {
           icon: Icon(Icons.queue_music_rounded, color: tint(panel == DesktopPanel.queue)),
           onPressed: () => toggle(DesktopPanel.queue),
         ),
-        const _Volume(),
+        if (volume) const _Volume(),
         IconButton(
           tooltip: 'Now Playing',
+          focusNode: _nowPlayingButton,
           iconSize: 20,
           icon: const Icon(Icons.open_in_full_rounded, color: SonarColors.textSecondary),
           onPressed: enabled ? context.openNowPlaying : null,

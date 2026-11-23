@@ -149,7 +149,8 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
               : text.headlineMedium?.copyWith(fontSize: 24),
         ),
         SizedBox(height: wide ? 12 : 6),
-        GestureDetector(
+        Tappable(
+          radius: 4,
           onTap: w.onBylineTap,
           child: MouseRegion(
             cursor: w.onBylineTap == null ? MouseCursor.defer : SystemMouseCursors.click,
@@ -167,7 +168,8 @@ class _CollectionViewState extends ConsumerState<CollectionView> {
           curve: SonarMotion.curve,
           child: !isThisSource || nowTitle == null
               ? const SizedBox(width: double.infinity)
-              : GestureDetector(
+              : Tappable(
+                  radius: 4,
                   onTap: context.openNowPlaying,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 10),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -12,13 +13,16 @@ import '../audio/player_controls.dart';
 import '../connect/connect_client.dart';
 import '../connect/connect_link.dart';
 import '../connect/remote_player.dart';
+import '../connect/loops.dart';
 import '../core/platform.dart';
+import '../core/scene_style.dart';
 import '../data/auth/credentials_store.dart';
 import '../data/db/database.dart';
 import '../data/discovery.dart';
 import '../data/handoff.dart';
 import '../data/lyrics/lrclib_client.dart';
 import '../data/subsonic/models.dart';
+import '../data/subsonic/server_finder.dart';
 import '../data/subsonic/subsonic_client.dart';
 import '../downloads/download_manager.dart';
 
@@ -27,6 +31,9 @@ import '../downloads/download_manager.dart';
 final dbProvider = Provider<AppDatabase>((_) => throw UnimplementedError());
 final audioHandlerProvider = Provider<SonarAudioHandler>((_) => throw UnimplementedError());
 final credentialsStoreProvider = Provider((_) => CredentialsStore());
+
+/// Looks for music servers on the home network (the TV's sign-in).
+final serverFinderProvider = Provider((_) => ServerFinder());
 final downloadManagerProvider = ChangeNotifierProvider<DownloadManager>((_) => throw UnimplementedError());
 
 // ---- Session -----------------------------------------------------------------
@@ -38,7 +45,7 @@ class SessionNotifier extends AsyncNotifier<ServerCredentials?> {
   /// Pings the server with the given credentials; saves them only on success.
   Future<void> login({required String url, required String username, required String password}) async {
     final creds = ServerCredentials(
-      baseUrl: SubsonicClient.normaliseUrl(url),
+      baseUrl: SubsonicClient.normaliseUrl(url, allowHomeNetwork: isTv),
       username: username.trim(),
       password: password,
     );
@@ -211,6 +218,35 @@ class SettingsNotifier extends Notifier<StreamSettings> {
 }
 
 final settingsProvider = NotifierProvider<SettingsNotifier, StreamSettings>(SettingsNotifier.new);
+
+/// Now Playing's moving background (lib/ui/widgets/scenes.dart): [sceneOff],
+/// [sceneAuto] (each song its own) or one [SceneStyle]'s name. Off by
+/// default, except on the TV, which is made for looking at.
+class SceneSettingNotifier extends Notifier<String> {
+  static const _key = 'scene_setting';
+
+  @override
+  String build() {
+    _load();
+    return onTv ? sceneAuto : sceneOff;
+  }
+
+  static bool _valid(Object? v) =>
+      v == sceneOff || v == sceneAuto || SceneStyle.values.any((s) => s.name == v);
+
+  Future<void> _load() async {
+    final j = await ref.read(dbProvider).getJson(_key);
+    if (_valid(j)) state = j! as String;
+  }
+
+  Future<void> set(String setting) async {
+    if (!_valid(setting)) return;
+    state = setting;
+    await ref.read(dbProvider).setJson(_key, setting);
+  }
+}
+
+final sceneSettingProvider = NotifierProvider<SceneSettingNotifier, String>(SceneSettingNotifier.new);
 
 /// Picks the bitrate cap for whatever network the phone is on right now.
 Future<int> resolveBitrate(StreamSettings s) async {
@@ -536,6 +572,7 @@ final connectDeviceProvider = FutureProvider<ConnectDeviceInfo>((ref) async {
     id = List.generate(16, (_) => r.nextInt(16).toRadixString(16)).join();
     await db.setJson(_kDeviceId, id);
   }
+  if (onTv) return ConnectDeviceInfo(id: id, name: 'TV', kind: 'tv');
   final pc = isDesktopPlatform;
   return ConnectDeviceInfo(id: id, name: pc ? 'PC' : 'Phone', kind: pc ? 'pc' : 'phone');
 });
@@ -564,6 +601,61 @@ final connectDevicesProvider = StreamProvider<Map<String, ConnectDevice>>((ref) 
 final connectStatusProvider = StreamProvider<ConnectStatus>((ref) {
   final link = ref.watch(connectLinkProvider);
   return link == null ? Stream.value(ConnectStatus.off) : valueStream(link.client.status);
+});
+
+/// This account's loops on Sonar Connect (lib/connect/loops.dart), fetched
+/// whenever Connect comes online. Adding and removing update it.
+class LoopsNotifier extends AsyncNotifier<List<Loop>> {
+  @override
+  Future<List<Loop>> build() async {
+    final link = ref.watch(connectLinkProvider);
+    final online = ref.watch(connectStatusProvider).valueOrNull == ConnectStatus.online;
+    if (link == null || !online) return const [];
+    try {
+      return await link.client.loops();
+    } on ConnectUnavailable {
+      return const [];
+    }
+  }
+
+  ConnectClient get _client {
+    final link = ref.read(connectLinkProvider);
+    if (link == null) throw const ConnectUnavailable('Sonar Connect is off.');
+    return link.client;
+  }
+
+  Future<Loop> add(LoopKind kind, String target, File file) async {
+    final loop = await _client.addLoop(kind, target, file);
+    state = AsyncData([...state.valueOrNull ?? const [], loop]);
+    return loop;
+  }
+
+  Future<void> remove(String id) async {
+    await _client.removeLoop(id);
+    state = AsyncData([for (final l in state.valueOrNull ?? const <Loop>[]) if (l.id != id) l]);
+  }
+}
+
+final loopsProvider = AsyncNotifierProvider<LoopsNotifier, List<Loop>>(LoopsNotifier.new);
+
+/// The loop for what's playing and where to fetch it, or null.
+/// Which loop is for what's playing (its song, album, artist or the pool).
+final playingLoopProvider = Provider<Loop?>((ref) {
+  final item = ref.watch(mediaItemProvider).valueOrNull;
+  if (item == null) return null;
+  return loopFor(
+    ref.watch(loopsProvider).valueOrNull ?? const [],
+    songId: item.id,
+    albumId: item.extras?['albumId'] as String?,
+    artistId: item.extras?['artistId'] as String?,
+  );
+});
+
+/// That loop and where to fetch it, or null.
+final currentLoopProvider = Provider<(Loop, Uri)?>((ref) {
+  final loop = ref.watch(playingLoopProvider);
+  final url = loop == null ? null : ref.watch(connectLinkProvider)?.client.loopUrl(loop.id);
+  return loop == null || url == null ? null : (loop, url);
 });
 
 /// Which device the player controls here drive: null for this one, or
