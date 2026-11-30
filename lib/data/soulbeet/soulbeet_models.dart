@@ -355,18 +355,21 @@ class SbSourceFile {
     required this.title,
     required this.size,
     required this.quality,
+    this.length,
     this.bitDepth,
     this.sampleRate,
   });
 
   factory SbSourceFile.fromJson(SbJson j) {
     final backend = _backendData(j['backend_data']);
+    final seconds = j['duration'] is num ? (j['duration']! as num).toInt() : 0;
     return SbSourceFile._(
       Map.unmodifiable(j),
       id: _need<String>(j, 'id'),
       title: _str(j['title']) ?? '',
       size: _int(j['size']),
       quality: (_str(j['quality']) ?? '').toLowerCase(),
+      length: seconds > 0 ? Duration(seconds: seconds) : null,
       bitDepth: backend['bitDepth'] is num ? (backend['bitDepth']! as num).toInt() : null,
       sampleRate: backend['sampleRate'] is num ? (backend['sampleRate']! as num).toInt() : null,
     );
@@ -377,6 +380,9 @@ class SbSourceFile {
   final String title;
   final int size;
   final String quality;
+
+  /// How long it plays, when the sharer says.
+  final Duration? length;
   final int? bitDepth;
   final int? sampleRate;
 }

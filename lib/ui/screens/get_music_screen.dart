@@ -612,6 +612,7 @@ String phaseLine(AlbumDownload d) {
     AlbumPhase.importing when d.retriedWithRelease => 'Filing it as the release you picked…',
     AlbumPhase.importing => 'Tagging and filing…',
     AlbumPhase.imported => d.libraryAlbumId == null ? 'Filed. Adding it to your library…' : 'In your library',
+    AlbumPhase.needsMatch when d.otherMusic => 'Not this one: another song with its name',
     AlbumPhase.needsMatch => 'beets wasn\'t sure which release this is',
     AlbumPhase.failed => d.error ?? 'It didn\'t download.',
     AlbumPhase.cancelled => 'Cancelled',
@@ -680,7 +681,7 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
       nav.pop();
       final started = await downloads!.download(
         album,
-        trackCount: tracks.isEmpty ? null : tracks.length,
+        tracks: tracks.isEmpty ? null : tracks,
         chosen: chosen,
         songs: songs,
       );
@@ -792,7 +793,7 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
               onPressed: downloads == null || album.needsPressing
                   ? null
                   : () async {
-                      final chosen = await showSourcePicker(context, album, tracks: tracks.length);
+                      final chosen = await showSourcePicker(context, album, tracks: tracks);
                       if (chosen != null && context.mounted) await download(chosen: chosen);
                     },
               icon: const Icon(Icons.tune_rounded),
@@ -926,7 +927,7 @@ class _TrackRow extends StatelessWidget {
 // ---- Choose source ---------------------------------------------------------------
 
 /// Lists the copies people share and returns the one picked.
-Future<SbSource?> showSourcePicker(BuildContext context, SbAlbum album, {required int tracks}) =>
+Future<SbSource?> showSourcePicker(BuildContext context, SbAlbum album, {required List<SbTrack> tracks}) =>
     showModalBottomSheet<SbSource>(
       context: context,
       useRootNavigator: true,
@@ -938,7 +939,7 @@ Future<SbSource?> showSourcePicker(BuildContext context, SbAlbum album, {require
 class _SourcePicker extends ConsumerStatefulWidget {
   const _SourcePicker({required this.album, required this.tracks});
   final SbAlbum album;
-  final int tracks;
+  final List<SbTrack> tracks;
 
   @override
   ConsumerState<_SourcePicker> createState() => _SourcePickerState();
@@ -972,7 +973,7 @@ class _SourcePickerState extends ConsumerState<_SourcePicker> {
         if (a.lossless != b.lossless) return a.lossless ? -1 : 1;
         return compareSources(a, b);
       });
-    final best = pickSource(sources, tracks: widget.tracks);
+    final best = pickSource(sources, tracks: widget.tracks.length, songs: widget.tracks);
     final searching = _latest == null || !_latest!.done;
     return DraggableScrollableSheet(
       expand: false,
@@ -1011,7 +1012,7 @@ class _SourcePickerState extends ConsumerState<_SourcePicker> {
                     itemBuilder: (_, i) => _SourceTile(
                       source: sources[i],
                       best: identical(sources[i], best),
-                      missing: widget.tracks > 0 && sources[i].itemCount < widget.tracks,
+                      missing: sources[i].itemCount < widget.tracks.length,
                     ),
                   ),
           ),
@@ -1204,11 +1205,14 @@ class AlbumDownloadCard extends ConsumerWidget {
             children: [
               if (d.active) TextButton(onPressed: () => downloads.cancel(d), child: const Text('Cancel')),
               if (d.phase == AlbumPhase.needsMatch) ...[
+                // Someone else's song: nothing to keep it as.
+                if (d.otherMusic) TextButton(onPressed: () => downloads.cancel(d), child: const Text('Remove')),
                 TextButton(onPressed: () => showMatchPicker(context, d), child: const Text('Pick a match')),
-                TextButton(
-                  onPressed: () => downloads.importWith(d, const SbChooseAsIs()),
-                  child: const Text('Import as it is'),
-                ),
+                if (!d.otherMusic)
+                  TextButton(
+                    onPressed: () => downloads.importWith(d, const SbChooseAsIs()),
+                    child: const Text('Import as it is'),
+                  ),
               ],
               if (d.phase == AlbumPhase.failed && (album != null || d.importFailed))
                 TextButton(onPressed: () => downloads.tryAgain(d), child: const Text('Try again')),

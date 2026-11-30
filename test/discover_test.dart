@@ -104,7 +104,7 @@ class _Downloads extends SoulbeetDownloads {
   @override
   Future<AlbumDownload> download(
     SbAlbum album, {
-    int? trackCount,
+    List<SbTrack>? tracks,
     SbSource? chosen,
     List<SbTrack> songs = const [],
     bool forDiscover = false,

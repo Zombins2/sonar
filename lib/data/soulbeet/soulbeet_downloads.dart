@@ -83,6 +83,10 @@ class AlbumDownload {
   /// Already retried the import with [releaseId].
   bool retriedWithRelease = false;
 
+  /// beets matched what downloaded to other music, never to [releaseId]:
+  /// likely someone else's song with the same name. Not filed as this.
+  bool otherMusic = false;
+
   /// When an import retry was asked for and its first event hasn't come yet
   /// (until then the files still say "skipped").
   DateTime? retryAskedAt;
@@ -243,7 +247,7 @@ class SoulbeetDownloads extends ChangeNotifier {
   /// as. Nobody sharing one fails it, so Discover tries another song.
   Future<AlbumDownload> download(
     SbAlbum album, {
-    int? trackCount,
+    List<SbTrack>? tracks,
     SbSource? chosen,
     List<SbTrack> songs = const [],
     bool forDiscover = false,
@@ -291,8 +295,7 @@ class SoulbeetDownloads extends ChangeNotifier {
         return d;
       }
       if (source == null) {
-        final tracks = trackCount ?? (await client.album(album.id)).tracks.length;
-        final best = await _bestSource(album, tracks);
+        final best = await _bestSource(album, tracks ?? (await client.album(album.id)).tracks);
         if (best.nobody) {
           // Soulbeet's own pick would search the same way and find nothing too.
           throw const SoulbeetException(
@@ -429,14 +432,14 @@ class SoulbeetDownloads extends ChangeNotifier {
 
   /// The copy to download, the album as last searched for, and whether every
   /// search came back with nobody sharing it.
-  Future<({SbSource? pick, SbAlbum asked, bool nobody})> _bestSource(SbAlbum album, int tracks) async {
+  Future<({SbSource? pick, SbAlbum asked, bool nobody})> _bestSource(SbAlbum album, List<SbTrack> songs) async {
     SbSourceSearch? last;
     var asked = album;
     try {
       await for (final r in _findSources(album, (a) => asked = a)) {
         last = r;
         // A free, fast, complete lossless copy is good enough to stop early.
-        final pick = pickSource(r.sources, tracks: tracks);
+        final pick = pickSource(r.sources, tracks: songs.length, songs: songs);
         if (pick != null && pick.freeSlot && pick.queueLength == 0) return (pick: pick, asked: asked, nobody: false);
       }
     } on SoulbeetException {
@@ -444,7 +447,7 @@ class SoulbeetDownloads extends ChangeNotifier {
     }
     if (last == null) return (pick: null, asked: album, nobody: false);
     final nobody = last.sources.isEmpty && last.state == SbSearchState.completed;
-    return (pick: pickSource(last.sources, tracks: tracks), asked: asked, nobody: nobody);
+    return (pick: pickSource(last.sources, tracks: songs.length, songs: songs), asked: asked, nobody: nobody);
   }
 
   /// [fileId] is [d]'s. If its first event beat the queue reply, it was
@@ -645,6 +648,41 @@ class SoulbeetDownloads extends ChangeNotifier {
     }
   }
 
+  /// What a download that beets matched to other music says.
+  static const otherMusicNote =
+      'This copy looks like other music with the same name, so it wasn\'t filed. Remove it, or pick a match.';
+
+  /// Files [skipped] as [d]'s release, when beets couldn't decide between
+  /// pressings ("No close match", the user having picked one already):
+  /// only when the matches beets found for what downloaded include [d]'s
+  /// album, in any pressing ([matchIsAlbum]; Legalize It's matches were
+  /// eight other pressings of it). Else what downloaded is other music with
+  /// the same name: Soulseek's "Out of My Mind" by John Mayer Trio, 7
+  /// minutes, was once filed as Ye's 90-second single. It waits for the
+  /// user then.
+  Future<void> _fileAsRelease(AlbumDownload d, SbProgress skipped) async {
+    try {
+      final album = d.album;
+      final matches = album == null ? null : await client.importChoices(skipped);
+      if (album != null && !matches!.any((m) => m.id == d.releaseId || matchIsAlbum(m, album))) {
+        d
+          ..otherMusic = true
+          ..retryAskedAt = null
+          ..phase = AlbumPhase.needsMatch
+          ..error = otherMusicNote;
+        _changed();
+        return;
+      }
+      await client.retryImport(skipped, SbChooseRelease(d.releaseId!));
+    } on Object {
+      d
+        ..retryAskedAt = null
+        ..phase = AlbumPhase.needsMatch
+        ..error = skipped.error;
+      _changed();
+    }
+  }
+
   /// Works out an album's phase from its files, and acts on what changed.
   void _settle(AlbumDownload d) {
     if (d.phase == AlbumPhase.cancelled || d.files.isEmpty) return;
@@ -663,24 +701,15 @@ class SoulbeetDownloads extends ChangeNotifier {
       if (retrying) {
         d.phase = AlbumPhase.importing;
       } else if (!d.retriedWithRelease && d.releaseId != null) {
-        // beets couldn't decide between pressings; the user already did.
         d
           ..retriedWithRelease = true
           ..retryAskedAt = DateTime.now()
           ..phase = AlbumPhase.importing;
-        unawaited(
-          client.retryImport(skipped, SbChooseRelease(d.releaseId!)).catchError((Object _) {
-            d
-              ..retryAskedAt = null
-              ..phase = AlbumPhase.needsMatch
-              ..error = skipped.error;
-            _changed();
-          }),
-        );
+        unawaited(_fileAsRelease(d, skipped));
       } else {
         d
           ..phase = AlbumPhase.needsMatch
-          ..error = skipped.error;
+          ..error = d.otherMusic ? otherMusicNote : skipped.error;
       }
     } else if (kinds.contains(SbStateKind.importing) || kinds.contains(SbStateKind.importQueued)) {
       d.phase = AlbumPhase.importing;

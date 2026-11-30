@@ -63,7 +63,7 @@ class _RecordedDownloads extends SoulbeetDownloads {
   @override
   Future<AlbumDownload> download(
     SbAlbum album, {
-    int? trackCount,
+    List<SbTrack>? tracks,
     SbSource? chosen,
     List<SbTrack> songs = const [],
     bool forDiscover = false,
@@ -118,7 +118,12 @@ _RecordedDownloads _seeded(SbAlbum legalize, SbAlbum exodus) {
   final done = album('b4', null, AlbumPhase.imported, 12, label: 'Burnin\'')..libraryAlbumId = 'al2';
   done.files['z'] = _file(0, 'Imported', transferred: 30000000);
   final failed = album('b5', null, AlbumPhase.failed, 20, label: 'Catch a Fire')..error = 'Transfer rejected: Banned';
-  for (final a in [downloading, retrying, unsure, done, failed]) {
+  final otherMusic = album('b6', null, AlbumPhase.needsMatch, 1, label: 'OUT OF MY MIND')
+    ..otherMusic = true
+    ..error = SoulbeetDownloads.otherMusicNote
+    ..source = 'peer3';
+  otherMusic.files['w'] = _file(0, 'ImportSkipped', transferred: 30000000);
+  for (final a in [otherMusic, downloading, retrying, unsure, done, failed]) {
     d.debugAdd(a);
   }
   return d;
@@ -261,12 +266,16 @@ void main() {
     await h.settle();
     h.router.push('/search/get-music/downloads');
     await h.shot('g05_downloads');
-    expect(find.text('Pick a match'), findsOneWidget);
+    expect(find.text('Pick a match'), findsNWidgets(2));
     expect(find.text('Open album'), findsOneWidget);
+    // Someone else's song with its name: says so, and why.
+    expect(find.textContaining('Not this one: another song with its name'), findsOneWidget);
+    expect(find.text(SoulbeetDownloads.otherMusicNote), findsOneWidget);
+    expect(find.textContaining('beets wasn\'t sure'), findsOneWidget, reason: 'only the other one');
     expect(find.textContaining('Filing it as the release you picked'), findsOneWidget);
     expect(find.textContaining('Transfer rejected'), findsOneWidget);
 
-    await tester.tap(find.text('Pick a match'));
+    await tester.tap(find.text('Pick a match').last);
     await h.shot('g06_pick_a_match');
     expect(find.textContaining('9/9 songs'), findsWidgets);
 
@@ -538,6 +547,26 @@ void main() {
     final asked = downloads.asked.single;
     expect(asked.album.id, 'pressing-of-g-late', reason: 'the pressing, not the album found without one');
     expect(asked.songs.map((t) => t.title), ['Legalize It', 'Burial'], reason: 'the one picked, and the one you have');
+    await h.close();
+  });
+
+  testWidgets("someone else's song with its name: says so, and offers Remove, not Import as it is", (tester) async {
+    final downloads = _seeded(legalize, exodus.first);
+    final h = await open(tester, 'kanye west', downloads: downloads);
+    h.router.push('/search/get-music/downloads');
+    await h.settle();
+    final note = find.text(SoulbeetDownloads.otherMusicNote, skipOffstage: false);
+    await tester.ensureVisible(note);
+    await h.settle();
+    expect(note, findsOneWidget);
+    expect(find.text('Not this one: another song with its name', skipOffstage: false), findsOneWidget);
+    expect(find.text("beets wasn't sure which release this is", skipOffstage: false), findsOneWidget, reason: 'Kaya');
+    expect(find.text('Pick a match', skipOffstage: false), findsNWidgets(2));
+    expect(find.text('Import as it is', skipOffstage: false), findsOneWidget, reason: "Kaya's, not the other song's");
+    await tester.tap(find.text('Remove'));
+    await h.settle();
+    expect(find.text('Remove', skipOffstage: false), findsNothing);
+    expect(find.text(SoulbeetDownloads.otherMusicNote, skipOffstage: false), findsNothing);
     await h.close();
   });
 

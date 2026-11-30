@@ -405,6 +405,52 @@ void main() {
     });
   });
 
+  group('a copy is the album asked for', () {
+    // Ye's single, 1 minute 30 (its length is made up; MusicBrainz's may be
+    // missing for something this new).
+    final single = [SbTrack.fromJson({'id': 't1', 'title': 'OUT OF MY MIND', 'duration': 90})];
+    SbSource copy(String user, String title, int seconds) => SbSource.fromJson({
+      'source': user,
+      'title': 'A folder',
+      'item_count': 1,
+      'total_size': 1000,
+      'quality': 'flac',
+      'score': 1,
+      'items': [
+        {
+          'id': '$user/01.flac',
+          'title': title,
+          'size': 1000,
+          'duration': seconds,
+          'quality': 'flac',
+          'backend_data': jsonEncode({'hasFreeUploadSlot': true, 'uploadSpeed': 1000, 'queueLength': 0}),
+        },
+      ],
+    });
+
+    test('a song of that name 7 minutes long is someone else\'s', () {
+      final mayer = copy('mayer', 'Out of My Mind', 420);
+      expect(mayer.files.single.length, const Duration(minutes: 7));
+      expect(pickSource([mayer], tracks: 1, songs: single), isNull);
+      expect(pickSource([mayer, copy('ye', 'OUT OF MY MIND', 92)], tracks: 1, songs: single)!.user, 'ye');
+    });
+
+    test('about as long will do: within 15 seconds, or a tenth of a long one', () {
+      expect(isCopyOf(copy('a', 'OUT OF MY MIND', 105), single), isTrue);
+      expect(isCopyOf(copy('a', 'OUT OF MY MIND', 106), single), isFalse);
+      final long = [SbTrack.fromJson({'id': 't', 'title': 'Epic', 'duration': 600})];
+      expect(isCopyOf(copy('a', 'Epic', 655), long), isTrue);
+      expect(isCopyOf(copy('a', 'Epic', 665), long), isFalse);
+    });
+
+    test('none of its songs by name: not it; lengths unknown: the name will do', () {
+      expect(isCopyOf(copy('a', 'Something Else', 90), single), isFalse);
+      expect(isCopyOf(copy('a', 'OUT OF MY MIND', 0), single), isTrue);
+      expect(isCopyOf(copy('a', 'OUT OF MY MIND', 420), [SbTrack.fromJson({'id': 't', 'title': 'OUT OF MY MIND'})]), isTrue);
+      expect(isCopyOf(copy('a', 'Anything', 420), const []), isTrue, reason: 'songs unknown');
+    });
+  });
+
   test('searchArtists: the artist, then shorter starts that still name someone', () {
     List<String> names(String artist) => SbAlbum.fromJson({'id': 'x', 'title': 'T', 'artist': artist}).searchArtists;
     expect(names('Kanye West'), ['Kanye West', 'Kanye']);

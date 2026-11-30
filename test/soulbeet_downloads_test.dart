@@ -122,6 +122,14 @@ void main() {
     expect(downloads.activeCount, 0);
   });
 
+  test('copies whose songs are the wrong length are never taken', () async {
+    // Every recorded copy's "Legalize It" plays 4 minutes 40 or so.
+    final short = SbTrack.fromJson({'id': 't1', 'title': 'Legalize It', 'duration': 90});
+    await downloads.download(legalizeIt(), tracks: [short]);
+    await until(() => server.bodiesFor('/api/auto-download').isNotEmpty, 'Soulbeet asked to pick instead');
+    expect(server.bodiesFor('/api/downloads/queue'), isEmpty);
+  });
+
   test('no complete lossless copy: Soulbeet picks', () async {
     final poll = soulbeetFixture('download_search_poll_done')['response']! as Map<String, Object?>;
     server.overrides['/api/download/search/poll'] = (
@@ -182,6 +190,86 @@ void main() {
     server.push(progress('Importing', percent: 100));
     server.push(progress('Imported', percent: 100));
     await until(() => d.phase == AlbumPhase.imported, 'imported');
+  });
+
+  test('beets matching what downloaded to other music: not filed as the album, the user asked', () async {
+    // What Soulseek sent for "Ye OUT OF MY MIND" was John Mayer Trio's.
+    final choices = soulbeetFixture('import_choices')['response']! as Map<String, Object?>;
+    final first = (choices['candidates']! as List).first as Map<String, Object?>;
+    server.overrides['/api/downloads/import-choices'] = (
+      200,
+      {
+        ...choices,
+        'candidates': [
+          {...first, 'id': 'try-1', 'artist': 'John Mayer Trio', 'title': 'TRY!'},
+          {...first, 'id': 'try-2', 'artist': 'John Mayer Trio', 'title': 'Try! (Live in Concert)'},
+        ],
+      },
+    );
+    final d = await started();
+    server.push(progress('ImportSkipped', percent: 100, error: 'No close match (10 candidates)'));
+    await until(() => d.phase == AlbumPhase.needsMatch, 'asks the user');
+    expect(server.bodiesFor('/api/downloads/retry-import'), isEmpty);
+    expect((d.otherMusic, d.error), (true, SoulbeetDownloads.otherMusicNote));
+    // Later frames keep saying why.
+    server.push(progress('ImportSkipped', percent: 100, error: 'No close match (10 candidates)'));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect((d.phase, d.error), (AlbumPhase.needsMatch, SoulbeetDownloads.otherMusicNote));
+  });
+
+  Future<void> filedWith(Map<String, Object?> Function(Map<String, Object?> first) match) async {
+    final choices = soulbeetFixture('import_choices')['response']! as Map<String, Object?>;
+    final first = (choices['candidates']! as List).first as Map<String, Object?>;
+    final other = {...first, 'id': 'x', 'artist': 'Someone', 'title': 'Else'};
+    server.overrides['/api/downloads/import-choices'] = (200, {...choices, 'candidates': [other, match(first)]});
+    final d = await started();
+    server.push(progress('ImportSkipped', percent: 100, error: 'No close match'));
+    await until(() => server.bodiesFor('/api/downloads/retry-import').isNotEmpty, 'the retry');
+    expect(d.otherMusic, isFalse);
+  }
+
+  test('...but another pressing of the same album is it, a longer name too', () async {
+    await filedWith((first) => {...first, 'id': 'y', 'title': 'Legalize It (Legacy Edition)'});
+  });
+
+  test('...and so is the very release picked, whatever its name', () async {
+    await filedWith((first) => {...first, 'id': 'e7d77d74-15e5-49a6-ba72-5b60b911ca2a', 'title': 'Z'});
+  });
+
+  test('...and another album by that artist, not it', () async {
+    final choices = soulbeetFixture('import_choices')['response']! as Map<String, Object?>;
+    final first = (choices['candidates']! as List).first as Map<String, Object?>;
+    server.overrides['/api/downloads/import-choices'] = (
+      200,
+      {
+        ...choices,
+        'candidates': [
+          {...first, 'id': 'z', 'title': 'Bush Doctor'},
+        ],
+      },
+    );
+    final d = await started();
+    server.push(progress('ImportSkipped', percent: 100, error: 'No close match'));
+    await until(() => d.phase == AlbumPhase.needsMatch, 'asks the user');
+    expect(server.bodiesFor('/api/downloads/retry-import'), isEmpty);
+  });
+
+  test('...and by another artist with that name, not it', () async {
+    final choices = soulbeetFixture('import_choices')['response']! as Map<String, Object?>;
+    final first = (choices['candidates']! as List).first as Map<String, Object?>;
+    server.overrides['/api/downloads/import-choices'] = (
+      200,
+      {
+        ...choices,
+        'candidates': [
+          {...first, 'id': 'z', 'artist': 'Someone Else'},
+        ],
+      },
+    );
+    final d = await started();
+    server.push(progress('ImportSkipped', percent: 100, error: 'No close match'));
+    await until(() => d.phase == AlbumPhase.needsMatch, 'asks the user');
+    expect(server.bodiesFor('/api/downloads/retry-import'), isEmpty);
   });
 
   test('skipped again after the retry: the user picks a match', () async {
