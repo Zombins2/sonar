@@ -53,6 +53,41 @@ void main() {
       if (!s.$2.startsWith('barcode:') && s.$1 != 'artist') s,
   ];
 
+  group('an artist and a title searched together', () {
+    final single = SbTrack.deezer(id: '1', title: 'OUT OF MY MIND', artist: 'Kanye West');
+    bool fits(String searched, [SbTrack? song]) => GetMusicResults.fitsArtistAndTitle(song ?? single, searched);
+
+    test('artist first or last, the start of their name or all of it', () {
+      expect(fits('kanye out my mind'), isTrue);
+      expect(fits('out my mind kanye'), isTrue);
+      expect(fits('kanye west out of my mind'), isTrue);
+    });
+
+    test('one slip in a name or a word; a title with more words', () {
+      expect(fits('kayne out my mind'), isTrue);
+      expect(fits('kanye out my mnid'), isTrue);
+      expect(fits('kanye out my minde'), isTrue);
+      expect(fits('kanye out mind'), isTrue);
+    });
+
+    test('not another title, not without one, not another artist\'s song of that name', () {
+      expect(fits('kanye out my heart'), isFalse);
+      expect(fits('kanye'), isFalse);
+      expect(fits('kanye out my mind', SbTrack.deezer(id: '2', title: 'Out My Mind (Instrumental)', artist: 'Max Kane')), isFalse);
+      expect(fits('kyane out my mind'), isFalse, reason: 'two slips from "kanye"');
+    });
+
+    test('another name the artist goes by, when known: "ye" is Kanye West', () {
+      bool fitsAs(String searched, Map<String, Set<String>> aliases) =>
+          GetMusicResults.fitsArtistAndTitle(single, searched, aliases: aliases);
+      expect(fits('out my mind ye'), isFalse);
+      expect(fitsAs('out my mind ye', {'ye': {'kanyewest'}}), isTrue);
+      expect(fitsAs('ye out my mind', {'ye': {'kanyewest'}}), isTrue);
+      expect(fitsAs('out my mind ye', {'ye': {'coldplay'}}), isFalse);
+      expect(fitsAs('out my heart ye', {'ye': {'kanyewest'}}), isFalse);
+    });
+  });
+
   group('searched on Deezer', () {
     test('"kanye bully": BULLY on top, found though MusicBrainz credits Ye', () async {
       final r = await find('kanye bully');
@@ -111,6 +146,108 @@ void main() {
       expect(topTitle(r), 'artist Kanye West');
       expect(titles(r.byArtist).first, 'My Beautiful Dark Twisted Fantasy');
       expect(titles(r.songs).first, 'Flashing Lights');
+    });
+
+    // Recorded two days after Ye's single "OUT OF MY MIND" came out.
+    final sundayAfter = DateTime(2026, 11, 29);
+
+    test('"kanye out my mind": his new single on top, though Deezer lists others\' first', () async {
+      final r = await findMusic(dz, mb, 'kanye out my mind', now: sundayAfter).last;
+      expect(titles(r.songs).take(3), ['Out My Mind (Instrumental)', 'Out Of My Mind', 'OUT OF MY MIND']);
+      expect(topTitle(r), 'song OUT OF MY MIND by Kanye West', reason: 'his name and (most of) its name');
+    });
+
+    test('"kayne out my mind", misspelled, finds it all the same', () async {
+      expect(topTitle(await findMusic(dz, mb, 'kayne out my mind', now: sundayAfter).last), 'song OUT OF MY MIND by Kanye West');
+    });
+
+    test('"Kanye - Out My Mind": by him, not the album "Out My Mind" by another', () async {
+      final r = await findMusic(dz, mb, 'Kanye - Out My Mind', now: sundayAfter).last;
+      expect(r.query, 'Out My Mind');
+      expect(topTitle(r), 'song OUT OF MY MIND by Kanye West');
+    });
+
+    test('"out my mind" alone names no artist: nothing of his is put first', () async {
+      final r = await findMusic(dz, mb, 'kanye out my mind', now: sundayAfter).last;
+      final other = GetMusicResults(query: 'out my mind', songs: r.songs, albums: r.albums, source: r.source);
+      expect(topTitle(other), isNot(contains('Kanye')));
+    });
+
+    test('"kanye": his latest release, a single out on Friday, then his albums most followed first', () async {
+      final r = await findMusic(dz, mb, 'kanye', now: sundayAfter).last;
+      expect(topTitle(r), 'artist Kanye West');
+      expect(r.latest?.title, 'OUT OF MY MIND');
+      expect(r.latest?.releaseDate, '2026-11-27');
+      expect(titles(r.byArtist).first, 'My Beautiful Dark Twisted Fantasy');
+    });
+
+    test('...but only while it is new: none three months on', () async {
+      final r = await findMusic(dz, mb, 'kanye', now: DateTime(2027, 3, 1)).last;
+      expect(r.latest, isNull);
+    });
+
+    test('the newest of those out lately: BULLY - DELUXE in July, not GEMINI SEASON before it', () async {
+      final r = await findMusic(dz, mb, 'kanye', now: DateTime(2026, 7, 1)).last;
+      expect(r.latest?.title, 'BULLY - DELUXE');
+    });
+
+    test('nothing that isn\'t out yet: the day before, the single isn\'t his latest', () async {
+      final r = await findMusic(dz, mb, 'kanye', now: DateTime(2026, 11, 26)).last;
+      expect(r.latest, isNull);
+    });
+
+    test('"kayne" alone, misspelled, is Kanye West (his songs are what Deezer finds)', () async {
+      final r = await findMusic(dz, mb, 'kayne', now: sundayAfter).last;
+      expect(topTitle(r), 'artist Kanye West');
+      expect(r.latest?.title, 'OUT OF MY MIND');
+    });
+
+    List<String> searched() => [
+      for (final q in deezer.requests)
+        if (q.path == '/search') q.asked['q']!,
+    ];
+
+    test('"OUT MY MIND - ye": Ye is Kanye West on Deezer, as the best songs for "ye" alone are his', () async {
+      final r = await findMusic(dz, mb, 'OUT MY MIND - ye', now: sundayAfter).last;
+      expect(titles(r.songs).indexOf('OUT OF MY MIND'), 10, reason: 'Deezer lists ten others first');
+      expect(topTitle(r), 'song OUT OF MY MIND by Kanye West');
+      expect(searched(), ['OUT MY MIND ye', 'ye']);
+    });
+
+    test('...not when the best songs for "ye" alone are others\'', () async {
+      deezer.queued['/search'] = [
+        deezerFixture('songs_out_my_mind_ye')['response'],
+        {'data': <Object?>[], 'total': 0},
+      ];
+      final r = await findMusic(dz, mb, 'OUT MY MIND - ye', now: sundayAfter).last;
+      expect(topTitle(r), isNot(contains('Kanye')));
+    });
+
+    test('...nor when his are only further down', () async {
+      final ye = (deezerFixture('songs_ye')['response']! as Map)['data']! as List;
+      final others = [for (final s in ye) if ((s as Map)['artist']['name'] != 'Kanye West') s];
+      deezer.queued['/search'] = [
+        deezerFixture('songs_out_my_mind_ye')['response'],
+        {'data': [...others.take(5), ye.first], 'total': 6},
+      ];
+      final r = await findMusic(dz, mb, 'OUT MY MIND - ye', now: sundayAfter).last;
+      expect(topTitle(r), isNot(contains('Kanye')));
+    });
+
+    test('the next fewest words tried when the first are no one\'s other name', () async {
+      deezer.queued['/search'] = [
+        deezerFixture('songs_out_my_mind_ye')['response'],
+        {'data': <Object?>[], 'total': 0},
+        deezerFixture('songs_ye')['response'],
+      ];
+      final r = await findMusic(dz, mb, 'OUT MY MIND - ye', now: sundayAfter).last;
+      expect(searched(), ['OUT MY MIND ye', 'ye', 'mind ye']);
+      expect(topTitle(r), 'song OUT OF MY MIND by Kanye West');
+    });
+
+    test('no other names looked for when the artist is named as typed', () async {
+      await findMusic(dz, mb, 'kanye out my mind', now: sundayAfter).last;
+      expect(searched(), ['kanye out my mind']);
     });
 
     test('"bully" is not the band Bully: the best songs found are others\'', () async {

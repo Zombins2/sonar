@@ -1,0 +1,491 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": {
+   "q": "ye",
+   "limit": "25"
+  }
+ },
+ "status": 200,
+ "response": {
+  "data": [
+   {
+    "id": 4440022731,
+    "title": "OUT OF MY MIND",
+    "title_short": "OUT OF MY MIND",
+    "title_version": "",
+    "isrc": "QZQAY2697061",
+    "duration": 106,
+    "rank": 850678,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1155725291,
+     "title": "OUT OF MY MIND",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3128096,
+    "title": "Yellow",
+    "title_short": "Yellow",
+    "title_version": "",
+    "isrc": "GBAYE0000267",
+    "duration": 266,
+    "rank": 971942,
+    "artist": {
+     "id": 892,
+     "name": "Coldplay",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/3087954bca22f306324912e5ac8375c3/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 301663,
+     "title": "Parachutes",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/970dce98eeea6729244c0ae71707a83d/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 13783449,
+    "title": "Yeah! (feat. Lil Jon & Ludacris)",
+    "title_short": "Yeah! (feat. Lil Jon & Ludacris)",
+    "title_version": "",
+    "isrc": "USAR10301423",
+    "duration": 250,
+    "rank": 910078,
+    "artist": {
+     "id": 17,
+     "name": "USHER",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/7c25d479052a51ecc4674eae6e4c1c27/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1261242,
+     "title": "Confessions (Expanded Edition)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b89c20012cccb051c8a4e04d98386f95/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3613215,
+    "title": "Owner of a Lonely Heart",
+    "title_short": "Owner of a Lonely Heart",
+    "title_version": "",
+    "isrc": "USAT20702539",
+    "duration": 268,
+    "rank": 822945,
+    "artist": {
+     "id": 2711,
+     "name": "Yes",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/000bf505abef3d1d34a19502f2609bda/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 340834,
+     "title": "90125 (Deluxe Version)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/dfa52b10ccabc192ee2e21b1c06a765e/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3486842891,
+    "title": "COMË N GO",
+    "title_short": "COMË N GO",
+    "title_version": "",
+    "isrc": "USUM72508238",
+    "duration": 198,
+    "rank": 749140,
+    "artist": {
+     "id": 13639985,
+     "name": "Yeat",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/87f49e3c06e20dcb431717d5ed502bf6/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 797456971,
+     "title": "DANGEROUS SUMMER",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/3e3a44df3a1130625cd47f6e92d4db79/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3361193,
+    "title": "Ocean Avenue",
+    "title_short": "Ocean Avenue",
+    "title_version": "",
+    "isrc": "USCA20300233",
+    "duration": 195,
+    "rank": 615597,
+    "artist": {
+     "id": 1184,
+     "name": "Yellowcard",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/83a689aee3e14a2b929e0b7d9eda4fd2/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 319831,
+     "title": "Ocean Avenue",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/8acb8db941872231e4f75dc903cbc1e9/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892721,
+    "title": "ALL THE LOVE (feat. Andre Troutman)",
+    "title_short": "ALL THE LOVE (feat. Andre Troutman)",
+    "title_version": "",
+    "isrc": "QZS7J2646936",
+    "duration": 229,
+    "rank": 632982,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1484144902,
+    "title": "Yebba’s Heartbreak",
+    "title_short": "Yebba’s Heartbreak",
+    "title_version": "",
+    "isrc": "USUG12104407",
+    "duration": 133,
+    "rank": 854201,
+    "artist": {
+     "id": 246791,
+     "name": "Drake",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/eb0ed5b21d1ea5af021fc074ded0e91f/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 256312232,
+     "title": "Certified Lover Boy",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ea8f80f2edb20885ac8aed8751716794/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 452794492,
+    "title": "Ye",
+    "title_short": "Ye",
+    "title_version": "",
+    "isrc": "USAT21800327",
+    "duration": 231,
+    "rank": 693785,
+    "artist": {
+     "id": 4338602,
+     "name": "Burna Boy",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ad15b7f03325752d60db9e4d39c079ae/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 55537312,
+     "title": "Outside",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/1aff79d341e5a5dda8195be3b48f1356/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3100130,
+    "title": "Year of the Cat (2001 Remaster)",
+    "title_short": "Year of the Cat",
+    "title_version": "(2001 Remaster)",
+    "isrc": "USALS0100032",
+    "duration": 401,
+    "rank": 714255,
+    "artist": {
+     "id": 9228,
+     "name": "Al Stewart",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/00ecf13d9709a69c086b1ff9821cd166/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 299909,
+     "title": "Year of the Cat",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/00ac8a8bea3d07567d2d72b403cbd628/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 116348612,
+    "title": "Yesterday (Remastered 2015)",
+    "title_short": "Yesterday",
+    "title_version": "(Remastered 2015)",
+    "isrc": "GBUM71505917",
+    "duration": 123,
+    "rank": 815446,
+    "artist": {
+     "id": 1,
+     "name": "The Beatles",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/16925ed8f96eb621ecd56c2c8ba3da6e/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 12047956,
+     "title": "1 (Remastered 2015)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/c65b3bd84e81056e060be144381c06c8/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4090634131,
+    "title": "Anthems For A Seventeen Year-Old Girl (From \"I Saw the TV Glow\")",
+    "title_short": "Anthems For A Seventeen Year-Old Girl (From \"I Saw the TV Glow\")",
+    "title_version": "",
+    "isrc": "QMB622402701",
+    "duration": 212,
+    "rank": 603403,
+    "artist": {
+     "id": 10877874,
+     "name": "yeule",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/a1aff26cf1d7d17e4cf9a81df58fa82f/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1006953521,
+     "title": "Anthems For A Seventeen Year-Old Girl (From \"I Saw the TV Glow\")",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/dbc7ad318498aaa49ebee3b773298279/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2614318122,
+    "title": "yes, and?",
+    "title_short": "yes, and?",
+    "title_version": "",
+    "isrc": "USUM72400048",
+    "duration": 215,
+    "rank": 760376,
+    "artist": {
+     "id": 1562681,
+     "name": "Ariana Grande",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/721d8fab84b315502de422b8d0901509/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 532976152,
+     "title": "yes, and?",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/eca6766746c9ad358c208df95fc3ec2c/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 500099532,
+    "title": "Yes Indeed",
+    "title_short": "Yes Indeed",
+    "title_version": "",
+    "isrc": "USUM71806749",
+    "duration": 142,
+    "rank": 587636,
+    "artist": {
+     "id": 398521,
+     "name": "Lil Baby",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/40eb91eecca8f455b0ce06da80509775/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 63595452,
+     "title": "Harder Than Ever",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/0ee855db31c887b12666d268c17902b5/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 103052656,
+    "title": "Yes I'm Changing",
+    "title_short": "Yes I'm Changing",
+    "title_version": "",
+    "isrc": "AUUM71500295",
+    "duration": 270,
+    "rank": 682848,
+    "artist": {
+     "id": 134790,
+     "name": "Tame Impala",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/879015e713cc6ad6ffaeec154c027505/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 10709540,
+     "title": "Currents",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/de5b9b704cd4ec36f8bf49beb3e17ba2/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 417368992,
+    "title": "Maps",
+    "title_short": "Maps",
+    "title_version": "",
+    "isrc": "USIR10300259",
+    "duration": 219,
+    "rank": 645605,
+    "artist": {
+     "id": 964,
+     "name": "Yeah Yeah Yeahs",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ed15ccc9eb592fd5452c4fba244c58c3/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 49844632,
+     "title": "Fever To Tell",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/60ce1a5d2238dc4dc7a7024eb34aa841/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4100961631,
+    "title": "OK (feat. Don Toliver)",
+    "title_short": "OK (feat. Don Toliver)",
+    "title_version": "",
+    "isrc": "QZTLA2642851",
+    "duration": 158,
+    "rank": 665736,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1010171471,
+     "title": "BULLY - DELUXE",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3889252061,
+    "title": "Catch Catch",
+    "title_short": "Catch Catch",
+    "title_version": "",
+    "isrc": "KRMIM2619092",
+    "duration": 180,
+    "rank": 746233,
+    "artist": {
+     "id": 188777057,
+     "name": "YENA",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/deac44048280efd15021b0741154e444/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 935653451,
+     "title": "LOVE CATCHER",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2c3b45b1c8f471b732bcde8ba3c9e8c2/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 116348724,
+    "title": "Yellow Submarine (Remastered 2009)",
+    "title_short": "Yellow Submarine",
+    "title_version": "(Remastered 2009)",
+    "isrc": "GBAYE0601677",
+    "duration": 158,
+    "rank": 687116,
+    "artist": {
+     "id": 1,
+     "name": "The Beatles",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/16925ed8f96eb621ecd56c2c8ba3da6e/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 12047964,
+     "title": "Yellow Submarine (Remastered 2009)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/c105ffd0f6855c565cd3a0be47a1ee31/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2486117581,
+    "title": "IDGAF",
+    "title_short": "IDGAF",
+    "title_version": "",
+    "isrc": "USUG12306072",
+    "duration": 260,
+    "rank": 700269,
+    "artist": {
+     "id": 246791,
+     "name": "Drake",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/eb0ed5b21d1ea5af021fc074ded0e91f/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 496789121,
+     "title": "For All The Dogs",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/868162e87da67d647789ed7b6456840c/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 7675322,
+    "title": "Yellow Ledbetter",
+    "title_short": "Yellow Ledbetter",
+    "title_version": "",
+    "isrc": "USSM19200006",
+    "duration": 304,
+    "rank": 687966,
+    "artist": {
+     "id": 1319,
+     "name": "Pearl Jam",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/3e279f4e0269fdb2733474ddfa074a91/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 708687,
+     "title": "Lost Dogs",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/96faa60d22790a60b0bf1d6243ca4f1a/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3924125091,
+    "title": "Back Home",
+    "title_short": "Back Home",
+    "title_version": "",
+    "isrc": "USUM72602587",
+    "duration": 193,
+    "rank": 717394,
+    "artist": {
+     "id": 13639985,
+     "name": "Yeat",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/87f49e3c06e20dcb431717d5ed502bf6/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 948379381,
+     "title": "ADL",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/10a08dcbe34a8c6fa37945a143294368/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 16235816,
+    "title": "Yes Sir, I Can Boogie",
+    "title_short": "Yes Sir, I Can Boogie",
+    "title_version": "",
+    "isrc": "DEC760000065",
+    "duration": 274,
+    "rank": 733046,
+    "artist": {
+     "id": 11596,
+     "name": "Baccara",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/37f74c07aa42f79b19793e634639db75/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 114914,
+     "title": "Yes Sir, I Can Boogie",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2ded5f7a9039ddece6fdceba4251fd53/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1745402797,
+    "title": "Spitting Off the Edge of the World",
+    "title_short": "Spitting Off the Edge of the World",
+    "title_version": "",
+    "isrc": "US38W2247001",
+    "duration": 258,
+    "rank": 694681,
+    "artist": {
+     "id": 964,
+     "name": "Yeah Yeah Yeahs",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ed15ccc9eb592fd5452c4fba244c58c3/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 317134067,
+     "title": "Cool It Down",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/100c5841299576f97584b83cb56c1a3e/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892711,
+    "title": "FATHER (feat. Travis Scott)",
+    "title_short": "FATHER (feat. Travis Scott)",
+    "title_version": "",
+    "isrc": "QZQAY2638915",
+    "duration": 169,
+    "rank": 569169,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   }
+  ],
+  "total": 300
+ }
+}

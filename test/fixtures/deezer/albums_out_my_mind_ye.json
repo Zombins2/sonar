@@ -1,0 +1,316 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/search/album",
+  "query": {
+   "q": "OUT MY MIND ye",
+   "limit": "25"
+  }
+ },
+ "status": 200,
+ "response": {
+  "data": [
+   {
+    "id": 502041331,
+    "title": "Out My Mind feat. Bread Club",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/19dc37d610b3b0496ae89effe91dd2d0/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 93457032,
+     "name": "Barley Passable",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/acbe4816c45a78f473c96957c557b6f8/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 431831847,
+    "title": "Out My Mind (feat. Georgia Ku)",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2cc64d9a417b3bc618e5e122140b8345/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 1478485,
+     "name": "Just Kiddin",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/5f15f46f57b89d765ad1b7e5ebb691f5/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1039882422,
+    "title": "out my mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/4f2538339dd9ba21a6d32e0438cc169b/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 10,
+    "record_type": "album",
+    "artist": {
+     "id": 82601842,
+     "name": "ENRGY BEATS",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/61ec49292b4d6e3aad0b5f602e157dae/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 629971091,
+    "title": "Out My Mind (feat. Fat Drench)",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/6ecc37847d0e9cfbb3a4955c810c1eec/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 189619987,
+     "name": "Baby Splat",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/31f6c7ee231ac49a35937e8b7ca2dafc/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1079207602,
+    "title": "Genshin Impact - Where Mercy Endures (Original Game Soundtrack)",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/86d2981515cdb6d6d0a758e08cf7a344/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 102,
+    "record_type": "album",
+    "artist": {
+     "id": 56170302,
+     "name": "HOYO-MiX",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/86d2981515cdb6d6d0a758e08cf7a344/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 82621652,
+    "title": "The Complete Stevie Wonder",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/f7016ba058f050f6d40fe3357af2dfee/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 579,
+    "record_type": "album",
+    "artist": {
+     "id": 166,
+     "name": "Stevie Wonder",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/b8138428e7b0ce78843106b4b83d4e77/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1155725291,
+    "title": "OUT OF MY MIND",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 821958691,
+    "title": "OUT MY MIND",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/6f88f8564ffb319cf0ac64a7a438dfc5/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 13189263,
+     "name": "Shoreline Mafia",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/795bba12625dd827f4ab669d4025f208/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 7443457,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/76cacc676cb70ca2b41eeae4658b941c/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 343096,
+     "name": "THE SKINTS",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/cb986aa57be4d9bcc73dd4f168ce59a8/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 931757671,
+    "title": "Gettin' Outta My Mind (Acoustic Version from CBS' \"Marshals\")",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b85d54353dc2498b349ccea703e6d18c/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 2575041,
+     "name": "Channing Wilson",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bacdb34b484a689aa885462750f8cf56/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 595571962,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/35698e0f83f01b3838f2403f0cb468f7/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 14095059,
+     "name": "RIGHTEOUS SOUL CAL",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/5e3542cd307b613511932210465d3d49/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 672394731,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/57e5209f4904cf6a0cd652ba30af09bd/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 104770392,
+     "name": "RSCL",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/dbb184474ab48b7366df37f02b99cde1/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 601814162,
+    "title": "OUT MY MIND",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/4a7d0a0696ffc73943abf2fa3264de0b/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 2,
+    "record_type": "single",
+    "artist": {
+     "id": 79197392,
+     "name": "Rich Amiri",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/28fb7cafd2ed13912c46b666d0786960/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 13670174,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/97734bede172f76c4bdd86fc29739265/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 416936312,
+     "name": "Scott DW",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/97734bede172f76c4bdd86fc29739265/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 284749282,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b9b9e0d7b68485e288866e4733fc432c/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 8341534,
+     "name": "Cupidon",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/f416447d7eaf5e342e9095e54e569e95/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 57222172,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/acf7cd15a189f074ea672b47a25d3064/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 263048,
+     "name": "Tritonal",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/3684cced558e0dd4e6bdad503eaa180a/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1030020272,
+    "title": "oUT mY mIND",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ca41bcf3567f34418f6b6d1ffadbf748/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 189927817,
+     "name": "Tash Blake",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/7bc180492c3e661a2a99b3953040c887/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 239801732,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/816f3c7e0fbd160e93e9d8aae1685b49/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 2,
+    "record_type": "single",
+    "artist": {
+     "id": 10773802,
+     "name": "GW Harrison",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/e52b2730f4d5fd63f10b98c230a67469/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 56580702,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/7cd777a9ce926a98e00840c9988bbc9d/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 2,
+    "record_type": "single",
+    "artist": {
+     "id": 130969,
+     "name": "DJ Antonio",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/23838cd90413142c6a5abc9bf35cbda2/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 7373360,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b924f91758744373c311c8dc52f497c9/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 4,
+    "record_type": "ep",
+    "artist": {
+     "id": 5363430,
+     "name": "Kayper",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist//250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 456899305,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/22c42ad58f7510ef3813c920bb4f5626/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 11339020,
+     "name": "LTGTR",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/7a1f15111a7d47dc053b9a02b1c825cb/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 869893162,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/80f22403487988cfd0e2baf6c2109596/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 5253079,
+     "name": "SAARA",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/0eeda4168ec0b22df42635a6fd5b22c3/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 7533297,
+    "title": "Out My Mind (Radio Edit)",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/6f12efdbf099c0472bc6b8ead0062d38/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 5363430,
+     "name": "Kayper",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/537daac6a04e3f9c52b94808161bb053/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 650975771,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/14e7adbfb2db09f1d44f30fc09f4de2c/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 3,
+    "record_type": "single",
+    "artist": {
+     "id": 257732272,
+     "name": "TVKE.5",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/23260d02cad1c6e36308514f89af4a6c/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 307086317,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/567bb712ce3e3267b82a6e4d963a543f/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 11972277,
+     "name": "Damzy",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/6d073b857cb6ddd05de589e9a695a5a2/250x250-000000-80-0-0.jpg"
+    }
+   }
+  ],
+  "total": 57
+ }
+}

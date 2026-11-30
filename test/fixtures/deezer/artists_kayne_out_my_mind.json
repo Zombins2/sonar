@@ -1,0 +1,28 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/search/artist",
+  "query": {
+   "q": "kayne out my mind",
+   "limit": "5"
+  }
+ },
+ "status": 200,
+ "response": {
+  "data": [
+   {
+    "id": 10714057,
+    "name": "Tobi Lou",
+    "picture_medium": "https://cdn-images.dzcdn.net/images/artist/23de800e822c46c0ad9c4d5a9a40e328/250x250-000000-80-0-0.jpg",
+    "nb_fan": 14061
+   },
+   {
+    "id": 4099199,
+    "name": "Ye",
+    "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg",
+    "nb_fan": 24133
+   }
+  ],
+  "total": 2
+ }
+}

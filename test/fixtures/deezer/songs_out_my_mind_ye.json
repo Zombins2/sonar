@@ -1,0 +1,489 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": {
+   "q": "OUT MY MIND ye",
+   "limit": "25"
+  }
+ },
+ "status": 200,
+ "response": {
+  "data": [
+   {
+    "id": 2505026461,
+    "title": "Out My Mind feat. Bread Club",
+    "title_short": "Out My Mind feat. Bread Club",
+    "title_version": "",
+    "isrc": "AUGBT2329465",
+    "duration": 190,
+    "rank": 240854,
+    "artist": {
+     "id": 93457032,
+     "name": "Barley Passable",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/acbe4816c45a78f473c96957c557b6f8/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 502041331,
+     "title": "Out My Mind feat. Bread Club",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/19dc37d610b3b0496ae89effe91dd2d0/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3264414881,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "USUG12501530",
+    "duration": 167,
+    "rank": 145584,
+    "artist": {
+     "id": 11279454,
+     "name": "YoungBoy Never Broke Again",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/d8d4dbdd6d5eb10491c8dc3b5370ae7e/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 722784791,
+     "title": "More Leaks",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/281c53a7e77c044446e3a19eca4e4eae/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2245812837,
+    "title": "Out My Mind (feat. Georgia Ku)",
+    "title_short": "Out My Mind (feat. Georgia Ku)",
+    "title_version": "",
+    "isrc": "UK4ZF2300134",
+    "duration": 165,
+    "rank": 80410,
+    "artist": {
+     "id": 1478485,
+     "name": "Just Kiddin",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/5f15f46f57b89d765ad1b7e5ebb691f5/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 431831847,
+     "title": "Out My Mind (feat. Georgia Ku)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2cc64d9a417b3bc618e5e122140b8345/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 61088852,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "isrc": "US38L1201866",
+    "duration": 76,
+    "rank": 25380,
+    "artist": {
+     "id": 2526,
+     "name": "Young Buck",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/cf3485fe93255e29adc7e6f1a3398327/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 5982109,
+     "title": "Free Young Buck",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2b69a2df7e888efc99bfd957537c95ca/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 690472442,
+    "title": "Out My Mind (feat. Paigey Cakey)",
+    "title_short": "Out My Mind (feat. Paigey Cakey)",
+    "title_version": "",
+    "isrc": "GBAYE1900534",
+    "duration": 238,
+    "rank": 24981,
+    "artist": {
+     "id": 4501405,
+     "name": "J Styles",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/f0876c2de3ccb24c0fd0eb22189b3e94/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 99147872,
+     "title": "Can't Style Me",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/f0876c2de3ccb24c0fd0eb22189b3e94/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2949131371,
+    "title": "Out My Mind (feat. Fat Drench)",
+    "title_short": "Out My Mind (feat. Fat Drench)",
+    "title_version": "",
+    "isrc": "QZTB62430661",
+    "duration": 137,
+    "rank": 36994,
+    "artist": {
+     "id": 189619987,
+     "name": "Baby Splat",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/31f6c7ee231ac49a35937e8b7ca2dafc/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 629971091,
+     "title": "Out My Mind (feat. Fat Drench)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/6ecc37847d0e9cfbb3a4955c810c1eec/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2114707047,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "GBKPL2212409",
+    "duration": 192,
+    "rank": 32556,
+    "artist": {
+     "id": 5028046,
+     "name": "Set Mo",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/3e2c0c546e0aa6ae36f383ebdff51de2/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 398267767,
+     "title": "Flux",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/2ac77748d0b934399d96b5c3d9734b22/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1372154172,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "CAUM82100151",
+    "duration": 199,
+    "rank": 27105,
+    "artist": {
+     "id": 13264219,
+     "name": "Effin",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/d0bdb3f1b55e6c94e258048a6a9a6320/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 230122062,
+     "title": "Phases - EP",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b03ba5513dc50b8fa69e5de7a754c02b/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1280691152,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "QZF8N2143425",
+    "duration": 102,
+    "rank": 26487,
+    "artist": {
+     "id": 59495952,
+     "name": "Zelly Ocho",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/c114ef9fe766980e3c682bfca96439ad/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 216107812,
+     "title": "Out My Mind",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/0b0011ecbe1b4c8b871461312f3d0698/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 790842032,
+    "title": "Out My Mind (feat. Xander & Scram Jones)",
+    "title_short": "Out My Mind (feat. Xander & Scram Jones)",
+    "title_version": "",
+    "isrc": "QZHN91940653",
+    "duration": 191,
+    "rank": 25082,
+    "artist": {
+     "id": 542045,
+     "name": "The Kid Daytona",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/9d34fd8c424705173ec55c2cee0e1c9a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 116860872,
+     "title": "Out My Mind (feat. Xander & Scram Jones)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/1b7f9a3a8e2f92eb53cb335ed9729556/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4440022731,
+    "title": "OUT OF MY MIND",
+    "title_short": "OUT OF MY MIND",
+    "title_version": "",
+    "isrc": "QZQAY2697061",
+    "duration": 106,
+    "rank": 850678,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1155725291,
+     "title": "OUT OF MY MIND",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3064347821,
+    "title": "Help Me Lose My Mind",
+    "title_short": "Help Me Lose My Mind",
+    "title_version": "",
+    "isrc": "CBEFB2400039",
+    "duration": 173,
+    "rank": 611980,
+    "artist": {
+     "id": 68476122,
+     "name": "Gravagerz",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ee3412fed03a543c03c00e474e924fa8/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 662755481,
+     "title": "Help Me Lose My Mind",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/93a987b39fbd199bfde55c3368cc5f08/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 5645249,
+    "title": "Out My Mind, Just In Time",
+    "title_short": "Out My Mind, Just In Time",
+    "title_version": "",
+    "isrc": "USUM71005242",
+    "duration": 621,
+    "rank": 304298,
+    "artist": {
+     "id": 2056,
+     "name": "Erykah Badu",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/559a518d415c84c4e41515c77057fc9c/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 515577,
+     "title": "New Amerykah Part Two: Return Of The Ankh",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/544592fee0ee44957de4926e57594f21/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3099964001,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "NLQ8D2400988",
+    "duration": 139,
+    "rank": 205739,
+    "artist": {
+     "id": 104770392,
+     "name": "RSCL",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/dbb184474ab48b7366df37f02b99cde1/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 672394731,
+     "title": "Out My Mind",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/57e5209f4904cf6a0cd652ba30af09bd/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2192110547,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "USWD12219485",
+    "duration": 108,
+    "rank": 64836,
+    "artist": {
+     "id": 81994322,
+     "name": "Michelle Zarlenga",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/83f9e0af48519610b7ded34c5d4b7c36/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 417701357,
+     "title": "Marvel's Moon Girl and Devil Dinosaur (Original Soundtrack)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b34e4745563728713c178837bf11c19b/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 2847948402,
+    "title": "OUT MY MIND",
+    "title_short": "OUT MY MIND",
+    "title_version": "",
+    "isrc": "QZJ842401499",
+    "duration": 180,
+    "rank": 293869,
+    "artist": {
+     "id": 79197392,
+     "name": "Rich Amiri",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/28fb7cafd2ed13912c46b666d0786960/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 601814162,
+     "title": "OUT MY MIND",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/4a7d0a0696ffc73943abf2fa3264de0b/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3557346621,
+    "title": "OUT MY MIND",
+    "title_short": "OUT MY MIND",
+    "title_version": "",
+    "isrc": "USAT22506498",
+    "duration": 130,
+    "rank": 242664,
+    "artist": {
+     "id": 13189263,
+     "name": "Shoreline Mafia",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/795bba12625dd827f4ab669d4025f208/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 821958691,
+     "title": "OUT MY MIND",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/6f88f8564ffb319cf0ac64a7a438dfc5/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3196382321,
+    "title": "Out My Mind, Just In Time",
+    "title_short": "Out My Mind, Just In Time",
+    "title_version": "",
+    "isrc": "QZBBC1800197",
+    "duration": 163,
+    "rank": 113546,
+    "artist": {
+     "id": 75289,
+     "name": "José James",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/a3cee4e6c2a9928ae7482ed35c836077/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 701130411,
+     "title": "On & On",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/017f3eda0af9f55c7ecf951e38539669/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3589122431,
+    "title": "GET OUT OF MY MIND",
+    "title_short": "GET OUT OF MY MIND",
+    "title_version": "",
+    "isrc": "QT3F92565471",
+    "duration": 192,
+    "rank": 235506,
+    "artist": {
+     "id": 240197371,
+     "name": "enfan",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/d2e73f010696fe18767e61abaf5b0bad/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 833376621,
+     "title": "GET OUT OF MY MIND",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/03b7dd5758981b306ee19f8b1766d163/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1414927222,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "GBJAJ2101243",
+    "duration": 183,
+    "rank": 71516,
+    "artist": {
+     "id": 10773802,
+     "name": "GW Harrison",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/e52b2730f4d5fd63f10b98c230a67469/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 239801732,
+     "title": "Out My Mind",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/816f3c7e0fbd160e93e9d8aae1685b49/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 129234398,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "TCACQ1658792",
+    "duration": 174,
+    "rank": 141871,
+    "artist": {
+     "id": 416936312,
+     "name": "Scott DW",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/97734bede172f76c4bdd86fc29739265/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 13670174,
+     "title": "Out My Mind",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/97734bede172f76c4bdd86fc29739265/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 459338692,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "isrc": "PLA281700163",
+    "duration": 196,
+    "rank": 97042,
+    "artist": {
+     "id": 130969,
+     "name": "DJ Antonio",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/23838cd90413142c6a5abc9bf35cbda2/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 56580702,
+     "title": "Out My Mind",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/7cd777a9ce926a98e00840c9988bbc9d/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1089499482,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "QMTND1101156",
+    "duration": 216,
+    "rank": 62230,
+    "artist": {
+     "id": 9566212,
+     "name": "Gawvi",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/b2e081ba24233c2b9ff2eb70c582e3e7/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 175316732,
+     "title": "Lost in Hue",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bf89d963bb41481e0c8c0a67565a79a6/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1609508762,
+    "title": "Out My Mind",
+    "title_short": "Out My Mind",
+    "title_version": "",
+    "isrc": "CA5KR0039032",
+    "duration": 220,
+    "rank": 71070,
+    "artist": {
+     "id": 8341534,
+     "name": "Cupidon",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/0670bf386747ecce827042b58db8569b/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 284749282,
+     "title": "Out My Mind",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b9b9e0d7b68485e288866e4733fc432c/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 76008462,
+    "title": "Out My Mind (Radio Edit)",
+    "title_short": "Out My Mind (Radio Edit)",
+    "title_version": "",
+    "isrc": "SEWDL6021820",
+    "duration": 216,
+    "rank": 21127,
+    "artist": {
+     "id": 5363430,
+     "name": "Kayper",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist//250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 7533297,
+     "title": "Out My Mind (Radio Edit)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/6f12efdbf099c0472bc6b8ead0062d38/250x250-000000-80-0-0.jpg"
+    }
+   }
+  ],
+  "total": 247
+ }
+}

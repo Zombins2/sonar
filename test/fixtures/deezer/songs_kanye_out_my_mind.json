@@ -1,0 +1,491 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/search",
+  "query": {
+   "q": "kanye out my mind",
+   "limit": "25"
+  }
+ },
+ "status": 200,
+ "response": {
+  "data": [
+   {
+    "id": 767024082,
+    "title": "Out My Mind (Instrumental)",
+    "title_short": "Out My Mind",
+    "title_version": "(Instrumental)",
+    "isrc": "USUYG1041399",
+    "duration": 192,
+    "rank": 652,
+    "artist": {
+     "id": 4876192,
+     "name": "Max Kane",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/b3a5fd75102de05d91beb1716b7c2d8b/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 113230582,
+     "title": "Out My Mind (Instrumental)",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/602b7051dbd4de340c23040caec3e532/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 986640642,
+    "title": "Out Of My Mind",
+    "title_short": "Out Of My Mind",
+    "title_version": "",
+    "isrc": "GBSMU8113903",
+    "duration": 346,
+    "rank": 100000,
+    "artist": {
+     "id": 4858159,
+     "name": "Nova-Kane",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/6dd87a3b79db0f405b4778d07d30fe4a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 153600092,
+     "title": "Sunshine",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/111445004ecd2265d5ed6f8dbd59e620/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4440022731,
+    "title": "OUT OF MY MIND",
+    "title_short": "OUT OF MY MIND",
+    "title_version": "",
+    "isrc": "QZQAY2697061",
+    "duration": 106,
+    "rank": 850678,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1155725291,
+     "title": "OUT OF MY MIND",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4005560791,
+    "title": "SUZY",
+    "title_short": "SUZY",
+    "title_version": "",
+    "isrc": "QT4K32520344",
+    "duration": 84,
+    "rank": 171108,
+    "artist": {
+     "id": 6013562,
+     "name": "Donda",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 977096211,
+     "title": "DONDA 2",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4005560841,
+    "title": "MAINTENANCE",
+    "title_short": "MAINTENANCE",
+    "title_version": "",
+    "isrc": "QT4K32516773",
+    "duration": 73,
+    "rank": 177813,
+    "artist": {
+     "id": 6013562,
+     "name": "Donda",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 977096211,
+     "title": "DONDA 2",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892691,
+    "title": "KING",
+    "title_short": "KING",
+    "title_version": "",
+    "isrc": "QZQAY2608133",
+    "duration": 126,
+    "rank": 452651,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892731,
+    "title": "PUNCH DRUNK",
+    "title_short": "PUNCH DRUNK",
+    "title_version": "",
+    "isrc": "QZQAY2608036",
+    "duration": 108,
+    "rank": 419159,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892741,
+    "title": "WHATEVER WORKS",
+    "title_short": "WHATEVER WORKS",
+    "title_version": "",
+    "isrc": "QZQAY2678768",
+    "duration": 117,
+    "rank": 418697,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4005560761,
+    "title": "530",
+    "title_short": "530",
+    "title_version": "",
+    "isrc": "QT4K32516768",
+    "duration": 122,
+    "rank": 348855,
+    "artist": {
+     "id": 6013562,
+     "name": "Donda",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 977096211,
+     "title": "DONDA 2",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4005560711,
+    "title": "PABLO",
+    "title_short": "PABLO",
+    "title_version": "",
+    "isrc": "QT4K32516763",
+    "duration": 180,
+    "rank": 326350,
+    "artist": {
+     "id": 6013562,
+     "name": "Donda",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 977096211,
+     "title": "DONDA 2",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3809641292,
+    "title": "LOSING YOUR MIND",
+    "title_short": "LOSING YOUR MIND",
+    "title_version": "",
+    "isrc": "QT4K52544907",
+    "duration": 206,
+    "rank": 300202,
+    "artist": {
+     "id": 4099199,
+     "name": "Ye",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 907179762,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892811,
+    "title": "CIRCLES",
+    "title_short": "CIRCLES",
+    "title_version": "",
+    "isrc": "QZQAY2611415",
+    "duration": 91,
+    "rank": 334857,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4005560781,
+    "title": "SCIFI",
+    "title_short": "SCIFI",
+    "title_version": "",
+    "isrc": "QT4K32516769",
+    "duration": 240,
+    "rank": 313813,
+    "artist": {
+     "id": 6013562,
+     "name": "Donda",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 977096211,
+     "title": "DONDA 2",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3809641282,
+    "title": "LAST BREATH",
+    "title_short": "LAST BREATH",
+    "title_version": "",
+    "isrc": "QT4K52544906",
+    "duration": 142,
+    "rank": 337475,
+    "artist": {
+     "id": 4099199,
+     "name": "Ye",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 907179762,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3809635622,
+    "title": "DAMN",
+    "title_short": "DAMN",
+    "title_version": "",
+    "isrc": "QT4K52533435",
+    "duration": 122,
+    "rank": 154155,
+    "artist": {
+     "id": 4099199,
+     "name": "Ye",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 907177312,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892791,
+    "title": "I CAN’T WAIT",
+    "title_short": "I CAN’T WAIT",
+    "title_version": "",
+    "isrc": "QZQAY2662999",
+    "duration": 127,
+    "rank": 419659,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3926892821,
+    "title": "PREACHER MAN",
+    "title_short": "PREACHER MAN",
+    "title_version": "",
+    "isrc": "QT4K52533433",
+    "duration": 181,
+    "rank": 399181,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 949407771,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 3809635602,
+    "title": "PREACHER MAN",
+    "title_short": "PREACHER MAN",
+    "title_version": "",
+    "isrc": "QT4K52533433",
+    "duration": 181,
+    "rank": 447240,
+    "artist": {
+     "id": 4099199,
+     "name": "Ye",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 907177312,
+     "title": "BULLY",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e6c8292811aac14c1c4d25d768b863ee/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4100961461,
+    "title": "THIS A MUST",
+    "title_short": "THIS A MUST",
+    "title_version": "",
+    "isrc": "QZTL92630284",
+    "duration": 86,
+    "rank": 431548,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1010171471,
+     "title": "BULLY - DELUXE",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4072346081,
+    "title": "GEMINI SEASON",
+    "title_short": "GEMINI SEASON",
+    "title_version": "",
+    "isrc": "QZQAY2683405",
+    "duration": 106,
+    "rank": 438106,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1000680621,
+     "title": "GEMINI SEASON",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/a1ec03de230229a9ac51c2f5a72b2b23/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4100961501,
+    "title": "WHATEVER WORKS",
+    "title_short": "WHATEVER WORKS",
+    "title_version": "",
+    "isrc": "QZQAY2678768",
+    "duration": 117,
+    "rank": 429549,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1010171471,
+     "title": "BULLY - DELUXE",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4100961491,
+    "title": "PUNCH DRUNK",
+    "title_short": "PUNCH DRUNK",
+    "title_version": "",
+    "isrc": "QZQAY2608036",
+    "duration": 108,
+    "rank": 425506,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1010171471,
+     "title": "BULLY - DELUXE",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4100961571,
+    "title": "CIRCLES",
+    "title_short": "CIRCLES",
+    "title_version": "",
+    "isrc": "QZQAY2611415",
+    "duration": 91,
+    "rank": 350702,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1010171471,
+     "title": "BULLY - DELUXE",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4100961451,
+    "title": "KING",
+    "title_short": "KING",
+    "title_version": "",
+    "isrc": "QZQAY2608133",
+    "duration": 126,
+    "rank": 459453,
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 1010171471,
+     "title": "BULLY - DELUXE",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/bee7027021b52bb1b7487eee1cd82244/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 4005560651,
+    "title": "TRUE LOVE",
+    "title_short": "TRUE LOVE",
+    "title_version": "",
+    "isrc": "QT4K32516758",
+    "duration": 137,
+    "rank": 406647,
+    "artist": {
+     "id": 6013562,
+     "name": "Donda",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    },
+    "album": {
+     "id": 977096211,
+     "title": "DONDA 2",
+     "cover_medium": "https://cdn-images.dzcdn.net/images/cover/362cc0c598362da9f3083b01228a0032/250x250-000000-80-0-0.jpg"
+    }
+   }
+  ],
+  "total": 99
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/search/artist",
+  "query": {
+   "q": "kayne",
+   "limit": "5"
+  }
+ },
+ "status": 200,
+ "response": {
+  "data": [
+   {
+    "id": 230,
+    "name": "Kanye West",
+    "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg",
+    "nb_fan": 4569578
+   },
+   {
+    "id": 827425,
+    "name": "Kane Brown",
+    "picture_medium": "https://cdn-images.dzcdn.net/images/artist/031a975249b648d21f34c5b2bbd3c877/250x250-000000-80-0-0.jpg",
+    "nb_fan": 256292
+   },
+   {
+    "id": 271586032,
+    "name": "Kayne & Kinkel",
+    "picture_medium": "https://cdn-images.dzcdn.net/images/artist/ea4eb0698867bbd1908d8691b3d6c607/250x250-000000-80-0-0.jpg",
+    "nb_fan": 36
+   },
+   {
+    "id": 587214,
+    "name": "Kayne",
+    "picture_medium": "https://cdn-images.dzcdn.net/images/artist/79599efc5aaa5da75e5f45d7bd649203/250x250-000000-80-0-0.jpg",
+    "nb_fan": 2196
+   },
+   {
+    "id": 4903512,
+    "name": "Kane Parsons",
+    "picture_medium": "https://cdn-images.dzcdn.net/images/artist/2265f4be38aa0469ac17a9c3e344498f/250x250-000000-80-0-0.jpg",
+    "nb_fan": 2175
+   }
+  ],
+  "total": 300
+ }
+}

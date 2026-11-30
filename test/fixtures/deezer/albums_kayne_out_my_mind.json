@@ -1,0 +1,148 @@
+{
+ "request": {
+  "method": "GET",
+  "path": "/search/album",
+  "query": {
+   "q": "kayne out my mind",
+   "limit": "25"
+  }
+ },
+ "status": 200,
+ "response": {
+  "data": [
+   {
+    "id": 505442961,
+    "title": "Out Of My Mind (Demo)",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ebcfb5c9a84936a6dde90cf7fe3363ff/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 65924152,
+     "name": "Kaynem",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/25ac912feb34e20381dd3e42e5a2c7d5/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 7373360,
+    "title": "Out My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b924f91758744373c311c8dc52f497c9/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 4,
+    "record_type": "ep",
+    "artist": {
+     "id": 5363430,
+     "name": "Kayper",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist//250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 7533297,
+    "title": "Out My Mind (Radio Edit)",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/6f12efdbf099c0472bc6b8ead0062d38/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 5363430,
+     "name": "Kayper",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/537daac6a04e3f9c52b94808161bb053/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1155725291,
+    "title": "OUT OF MY MIND",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/ca9882f051307fb1e6a77c71b9136171/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 230,
+     "name": "Kanye West",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/bb76c2ee3b068726ab4c37b0aabdb57a/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 1079545862,
+    "title": "Out of My Head",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/aa86a163e51156eb92657e9fa988c5f4/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 8948922,
+     "name": "ANOTR",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/e9397a0104521972c9d71baaa0a4379f/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 408721387,
+    "title": "Drive You Out Of My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/dfe4bebc379ce1cae179cd83f45ad734/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 13950249,
+     "name": "Kassi Ashton",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/09416bcad90bbed698e41218a5331c0e/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 111328392,
+    "title": "OOMM (Out of My Mind)",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b34be1eb58755099704b84cfcc37dc9a/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 2,
+    "record_type": "single",
+    "artist": {
+     "id": 74129412,
+     "name": "3YE",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/0aa11f67ebc9289c84110cd35e6f3b4f/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 106966002,
+    "title": "OUTTA MY MIND",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/565983ad4aea0e6d493905ae536f15b5/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 13874257,
+     "name": "Monsune",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/565983ad4aea0e6d493905ae536f15b5/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 556127192,
+    "title": "Out Of My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/cd150b9ef739ef653f758c970708abaf/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 12,
+    "record_type": "album",
+    "artist": {
+     "id": 8582842,
+     "name": "Trousdale",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/8d0c2360309266d13944343c868bf9e0/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 645721451,
+    "title": "Out Of My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/9376e341f177faab17dab347932c1bb2/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 176775017,
+     "name": "Kashus Culpepper",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/0b1919e0f731c557e1c48192d8f44275/250x250-000000-80-0-0.jpg"
+    }
+   },
+   {
+    "id": 701188181,
+    "title": "Out Of My Mind",
+    "cover_medium": "https://cdn-images.dzcdn.net/images/cover/973759734e3e8d91cfbe5e635a2128f6/250x250-000000-80-0-0.jpg",
+    "nb_tracks": 1,
+    "record_type": "single",
+    "artist": {
+     "id": 7641704,
+     "name": "JEND",
+     "picture_medium": "https://cdn-images.dzcdn.net/images/artist/9bd8aad086d907bb51210d85d3da87c1/250x250-000000-80-0-0.jpg"
+    }
+   }
+  ],
+  "total": 11
+ }
+}

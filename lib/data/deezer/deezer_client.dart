@@ -113,6 +113,23 @@ class DeezerClient {
     return _once([for (final (album, _) in found) album]);
   }
 
+  /// [artist]'s newest release, a single too, if it came out in the last
+  /// [recent] up to [now]. (Their albums come most followed first, and a
+  /// single out on Friday was 21st of Kanye West's 74.) The same request as
+  /// [albumsBy], so after it this one is free.
+  Future<SbAlbum?> latestBy(DeezerArtist artist, {DateTime? now, Duration recent = const Duration(days: 90)}) async {
+    final today = now ?? DateTime.now();
+    final reply = await _get('/artist/${artist.id}/albums', {'limit': '100'});
+    (SbAlbum, DateTime)? newest;
+    for (final a in _list(reply['data'])) {
+      final out = DateTime.tryParse(a['release_date'] is String ? a['release_date']! as String : '');
+      if (out == null || out.isAfter(today) || today.difference(out) > recent) continue;
+      if (newest != null && !out.isAfter(newest.$2)) continue;
+      if (_album(a, artist: artist.name) case final album?) newest = (album, out);
+    }
+    return newest?.$1;
+  }
+
   /// Artists whose listeners also play [artist], likeliest first.
   Future<List<DeezerArtist>> related(DeezerArtist artist) async => [
     for (final a in _list((await _get('/artist/${artist.id}/related', {'limit': '20'}))['data'])) ?_artist(a),
@@ -193,6 +210,7 @@ class DeezerClient {
       albumTitle: album['title'] as String?,
       seconds: _int(t['duration']),
       cover: _uri(album['cover_medium']),
+      plays: _int(t['rank']),
     );
   }
 

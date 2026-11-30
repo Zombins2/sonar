@@ -42,10 +42,24 @@ class GetMusicResults {
     this.done = false,
     this.source = GetMusicSource.musicBrainz,
     this.artistPicture,
-  });
+    this.latest,
+    this.aliases = const {},
+    String? typed,
+  }) : typed = typed ?? query;
+
+  /// Other names Deezer knows artists by, for [typed]'s words: "ye" is
+  /// Kanye West ([deezerAliases]). Plain words to plain artist names.
+  final Map<String, Set<String>> aliases;
 
   /// What was searched for: the album or song name, without "Artist - ".
   final String query;
+
+  /// The whole search, artist and all ("Kanye - Out My Mind" is "Kanye Out
+  /// My Mind"): what an artist's name and a title are looked for in.
+  final String typed;
+
+  /// [artist]'s newest release, a single too, while it's new.
+  final SbAlbum? latest;
 
   /// Albums with the name searched for.
   final List<SbAlbum> albums;
@@ -116,19 +130,36 @@ class GetMusicResults {
     });
   }
 
-  /// The one result most likely wanted, as a music app puts it first: the
-  /// most listened of the albums and songs with exactly the name searched
-  /// (alone, or with their artist's: "kirk franklin love theory"; what's in
-  /// brackets aside: "BULLY (feat. CeeLo Green)"), and the artist with that
-  /// name ([TopArtist], weighed by their most listened album); else the most
+  /// The one result most likely wanted, as a music app puts it first: on
+  /// Deezer, the most played of the albums and songs by an artist the search
+  /// names, with a name it names ([fitsArtistAndTitle]: "kayne out my mind"
+  /// is Ye's "OUT OF MY MIND"); else the most listened of those with exactly
+  /// the name searched (alone,
+  /// or with their artist's: "kirk franklin love theory"; what's in brackets
+  /// aside: "BULLY (feat. CeeLo Green)"); and the artist with that name
+  /// ([TopArtist], weighed by their most listened album); else the most
   /// listened of all. Null when nothing was found.
   Object? get topResult {
     final want = _plain(query);
+    final found = <Object>[...albums, ...songs];
+    final fits = [
+      for (final x in found)
+        if (fitsArtistAndTitle(x, typed, aliases: aliases)) x,
+    ];
     final named = [
-      for (final x in <Object>[...albums, ...songs])
+      for (final x in found)
         if (_isNamed(x, want)) x,
     ];
-    final best = named.isEmpty ? null : _most(named);
+    // On Deezer an artist named with the title goes first, the most played
+    // of those it might mean ("kayne" might be Kaynem); a name alone keeps
+    // Deezer's order ("bully" is Ye's, more played Bullys aside).
+    // MusicBrainz finds the artist itself, by any name ("kanye" is Ye), and
+    // weighs by listeners.
+    final best = source == GetMusicSource.deezer && fits.isNotEmpty
+        ? _mostPlayed(fits)
+        : named.isEmpty
+        ? null
+        : _most(named);
     if (artist != null && byArtist.isNotEmpty) {
       final cover = _most(byArtist);
       if (best == null || listenersOf(cover) >= listenersOf(best)) {
@@ -136,11 +167,82 @@ class GetMusicResults {
       }
     }
     if (best != null) return best;
-    final all = <Object>[...albums, ...songs];
-    return all.isEmpty ? null : _most(all);
+    return found.isEmpty ? null : _most(found);
   }
 
+  /// Whether [searched] is [found]'s artist and title together, either way
+  /// round ("kanye out my mind", "out my mind kanye"): the artist's name, or
+  /// its start, one slip allowed ("kayne"); and every other word in the
+  /// title, one slip allowed in each, which may have more ("out my mind" is
+  /// "OUT OF MY MIND"). What's in brackets is aside. [aliases] are other
+  /// names artists go by ("ye" is Kanye West).
+  static bool fitsArtistAndTitle(Object found, String searched, {Map<String, Set<String>> aliases = const {}}) {
+    final (title, by) = found is SbAlbum ? (found.title, found.artist) : ((found as SbTrack).title, found.artist);
+    final words = _words(searched);
+    final artist = _plain(by);
+    if (artist.isEmpty) return false;
+    bool names(Iterable<String> typed) =>
+        namesArtist(typed.join(), artist) || (aliases[typed.join()]?.contains(artist) ?? false);
+    for (var cut = 1; cut < words.length; cut++) {
+      final (lead, tail) = (words.take(cut), words.skip(cut));
+      final (head, last) = (words.take(words.length - cut), words.skip(words.length - cut));
+      if (names(lead) && titleHas(found, tail)) return true;
+      if (names(last) && titleHas(found, head)) return true;
+    }
+    return false;
+  }
+
+  /// Whether every one of [words] is in [found]'s title, one slip allowed in
+  /// each. What's in brackets is aside.
+  static bool titleHas(Object found, Iterable<String> words) {
+    final title = found is SbAlbum ? found.title : (found as SbTrack).title;
+    final have = _words(title.replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ''));
+    return have.isNotEmpty && words.every((w) => have.any((h) => nearly(w, h)));
+  }
+
+  /// Whether [typed] (plain) is [artist]'s name (plain), or its start (3
+  /// letters or more), with one slip allowed from 4 letters: "kayne" is
+  /// Kanye West.
+  static bool namesArtist(String typed, String artist) {
+    if (typed.isEmpty) return false;
+    if (artist == typed || (typed.length >= 3 && artist.startsWith(typed))) return true;
+    return typed.length >= 4 && artist.length >= typed.length && nearly(typed, artist.substring(0, typed.length));
+  }
+
+  /// Equal, or (from 4 letters) one letter added, dropped, changed, or two
+  /// side by side swapped.
+  static bool nearly(String a, String b) {
+    if (a == b) return true;
+    if (a.length < 4 || b.length < 4 || (a.length - b.length).abs() > 1) return false;
+    var i = 0;
+    while (i < a.length && i < b.length && a[i] == b[i]) {
+      i++;
+    }
+    if (a.length != b.length) {
+      final (long, short) = a.length > b.length ? (a, b) : (b, a);
+      return long.substring(i + 1) == short.substring(i);
+    }
+    if (a.substring(i + 1) == b.substring(i + 1)) return true;
+    return i + 1 < a.length && a[i] == b[i + 1] && a[i + 1] == b[i] && a.substring(i + 2) == b.substring(i + 2);
+  }
+
+  static List<String> _words(String s) =>
+      s.toLowerCase().split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty).toList();
+
   T _most<T extends Object>(List<T> found) => found.reduce((a, b) => listenersOf(b) > listenersOf(a) ? b : a);
+
+  /// The most played on Deezer of [found] ([SbTrack.plays]), an album
+  /// counting as its artist's most played song among [found]. Ties go to the
+  /// first (an album before its song).
+  static Object _mostPlayed(List<Object> found) {
+    int plays(Object x) => x is SbTrack
+        ? x.plays
+        : [
+            for (final s in found.whereType<SbTrack>())
+              if (_plain(s.artist) == _plain((x as SbAlbum).artist)) s.plays,
+          ].fold(0, math.max);
+    return found.reduce((a, b) => plays(b) > plays(a) ? b : a);
+  }
 
   static String _plain(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 
@@ -168,6 +270,9 @@ class GetMusicResults {
     done: done ?? this.done,
     source: source,
     artistPicture: artistPicture,
+    latest: latest,
+    aliases: aliases,
+    typed: typed,
   );
 
   /// Adds listener counts, and puts every list in their order.
@@ -189,12 +294,19 @@ class GetMusicResults {
 /// Searches Deezer for [raw] ([searchDeezer]), else MusicBrainz
 /// ([searchGetMusic]) when Deezer finds nothing or doesn't answer: Deezer
 /// forgives typos and other names ("kayne bully"), and answers in well under
-/// a second; MusicBrainz has music no shop sells.
-Stream<GetMusicResults> findMusic(DeezerClient deezer, MusicBrainzClient mb, String raw, {MbCancel? cancel}) async* {
+/// a second; MusicBrainz has music no shop sells. [now] says what's new
+/// (default: now).
+Stream<GetMusicResults> findMusic(
+  DeezerClient deezer,
+  MusicBrainzClient mb,
+  String raw, {
+  MbCancel? cancel,
+  DateTime? now,
+}) async* {
   final c = cancel ?? MbCancel();
   var found = false;
   try {
-    await for (final r in searchDeezer(deezer, raw, mb: mb, cancel: c)) {
+    await for (final r in searchDeezer(deezer, raw, mb: mb, cancel: c, now: now)) {
       if (r.isEmpty) continue;
       found = true;
       yield r;
@@ -212,13 +324,20 @@ Stream<GetMusicResults> findMusic(DeezerClient deezer, MusicBrainzClient mb, Str
 ///
 /// - the albums and songs Deezer finds;
 /// - when the search is an artist's name, or the start of it ("kanye" is
-///   Kanye West), and the best songs found are theirs, all their albums, most
-///   followed first, and their most played songs.
+///   Kanye West), and the best songs found are theirs, their latest release
+///   while it's new (by [now]: a single out on Friday), all their albums,
+///   most followed first, and their most played songs.
 ///
 /// Once done, the likeliest albums are looked up on MusicBrainz ahead of
 /// time ([mb], when nothing else waits there), so opening one is quicker.
 /// Fails when Deezer doesn't answer.
-Stream<GetMusicResults> searchDeezer(DeezerClient dz, String raw, {MusicBrainzClient? mb, MbCancel? cancel}) async* {
+Stream<GetMusicResults> searchDeezer(
+  DeezerClient dz,
+  String raw, {
+  MusicBrainzClient? mb,
+  MbCancel? cancel,
+  DateTime? now,
+}) async* {
   final (query, typedArtist) = splitArtistQuery(raw);
   const source = GetMusicSource.deezer;
   if (query.isEmpty) {
@@ -235,10 +354,14 @@ Stream<GetMusicResults> searchDeezer(DeezerClient dz, String raw, {MusicBrainzCl
     throw e.errors.$1?.error ?? e.errors.$2!.error;
   }
   if (cancel?.cancelled ?? false) return;
-  var r = GetMusicResults(query: query, albums: albums, songs: songs, source: source);
+  final aliases = await deezerAliases(dz, words, [...albums, ...songs]);
+  if (cancel?.cancelled ?? false) return;
+  var r = GetMusicResults(query: query, typed: words, albums: albums, songs: songs, source: source, aliases: aliases);
   final artist = deezerArtistFor(words, await artistsAsked, songs);
   if (artist != null) {
     final (byArtist, top) = await (_orNone(dz.albumsBy(artist)), _orNone(dz.topSongs(artist))).wait;
+    // After their albums: the same reply, kept.
+    final latest = await dz.latestBy(artist, now: now).then((a) => a, onError: (_) => null);
     if (cancel?.cancelled ?? false) return;
     final want = GetMusicResults._plain(query);
     final named = [
@@ -247,11 +370,14 @@ Stream<GetMusicResults> searchDeezer(DeezerClient dz, String raw, {MusicBrainzCl
     ];
     r = GetMusicResults(
       query: query,
+      typed: words,
       albums: named,
       byArtist: _notIn(_merge(byArtist, albums), named),
       songs: _merge(top, songs),
       artist: byArtist.isEmpty ? null : artist.name,
       artistPicture: artist.picture,
+      latest: latest,
+      aliases: aliases,
       source: source,
     );
   }
@@ -269,16 +395,48 @@ Stream<GetMusicResults> searchDeezer(DeezerClient dz, String raw, {MusicBrainzCl
   }
 }
 
+/// Other names Deezer knows artists by, for a search of an artist and a
+/// title ([words]) when nothing [found] is by an artist named as typed: "out
+/// my mind ye" found Kanye West's "OUT OF MY MIND", but nothing says "ye" is
+/// him. Deezer does: the best songs it finds for "ye" alone are his. So for
+/// the fewest words, at the start or the end, whose other words are a title
+/// found, the artists of the best songs Deezer finds for those words alone.
+/// One or two words, two searches at most; none when Deezer doesn't answer.
+Future<Map<String, Set<String>>> deezerAliases(DeezerClient dz, String words, List<Object> found) async {
+  if (found.any((x) => GetMusicResults.fitsArtistAndTitle(x, words))) return const {};
+  final w = GetMusicResults._words(words);
+  final tries = <List<String>>[];
+  for (var cut = 1; cut <= 2 && cut < w.length; cut++) {
+    for (final (name, title) in [(w.take(cut), w.skip(cut)), (w.skip(w.length - cut), w.take(w.length - cut))]) {
+      if (found.any((x) => GetMusicResults.titleHas(x, title))) tries.add(name.toList());
+    }
+  }
+  for (final name in tries.take(2)) {
+    final List<SbTrack> songs;
+    try {
+      songs = await dz.searchSongs(name.join(' '));
+    } on Object {
+      continue;
+    }
+    final aliases = {
+      name.join(): {for (final s in songs.take(5)) GetMusicResults._plain(s.artist)},
+    };
+    if (found.any((x) => GetMusicResults.fitsArtistAndTitle(x, words, aliases: aliases))) return aliases;
+  }
+  return const {};
+}
+
 /// The artist [words] name, or start the name of ("kanye" is Kanye West), the
 /// most followed of those: when one of the best songs found ([songs]) is
 /// theirs. Else null: "bully" is a band, but those searching it want Ye's
-/// "BULLY".
+/// "BULLY". One slip is allowed ("kayne" is Kanye West, whose songs Deezer
+/// finds for it).
 DeezerArtist? deezerArtistFor(String words, List<DeezerArtist> artists, List<SbTrack> songs) {
   final want = GetMusicResults._plain(words);
   if (want.isEmpty) return null;
   final fits = [
     for (final a in artists)
-      if (GetMusicResults._plain(a.name) case final n when n == want || (want.length >= 3 && n.startsWith(want))) a,
+      if (GetMusicResults.namesArtist(want, GetMusicResults._plain(a.name))) a,
   ]..sort((a, b) => b.fans.compareTo(a.fans));
   final theirs = {for (final s in songs.take(3)) GetMusicResults._plain(s.artist)};
   return fits.where((a) => theirs.contains(GetMusicResults._plain(a.name))).firstOrNull;

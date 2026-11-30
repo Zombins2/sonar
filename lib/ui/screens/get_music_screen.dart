@@ -236,9 +236,10 @@ class _ResultsPage extends StatelessWidget {
       for (final s in r.songs)
         if (!identical(s, top)) s,
     ];
+    final latest = r.latest;
     final albums = [
       for (final a in r.allAlbums)
-        if (!identical(a, top)) a,
+        if (!identical(a, top) && a.id != latest?.id) a,
     ];
     final allSongs = seeAll.contains('songs');
     final allAlbums = seeAll.contains('albums');
@@ -264,6 +265,9 @@ class _ResultsPage extends StatelessWidget {
             child: _TopResultCard(top: top, onArtist: () => onSeeAll('albums')),
           ),
         ],
+        // The artist's newest, a single too: their albums come most followed
+        // first, where something out on Friday is nowhere near.
+        if (latest != null) ...[const SectionHeader('Latest release'), GetAlbumTile(album: latest)],
         if (songs.isNotEmpty) ...[
           SectionHeader(
             'Songs',

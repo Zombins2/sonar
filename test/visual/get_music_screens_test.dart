@@ -144,6 +144,21 @@ final _kanye = GetMusicResults(
   done: true,
 );
 
+/// An artist found on Deezer two days after a new single: it's their latest
+/// release, and also among their releases.
+final _single = SbAlbum.deezer(id: '1155725291', title: 'OUT OF MY MIND', artist: 'Kanye West', releaseDate: '2026-11-27');
+final _newSingle = GetMusicResults(
+  query: 'ye new',
+  byArtist: [
+    SbAlbum.deezer(id: '949407771', title: 'BULLY', artist: 'Kanye West', releaseDate: '2026-03-28'),
+    _single,
+  ],
+  artist: 'Kanye West',
+  latest: _single,
+  source: GetMusicSource.deezer,
+  done: true,
+);
+
 void main() {
   final legalize = _albums('search_album').single;
   final exodus = _albums('search_album_no_artist');
@@ -168,6 +183,8 @@ void main() {
               )
             : raw.toLowerCase().contains('jpeg')
             ? GetMusicResults(byArtist: _albums('search_album_by_artist'), artist: 'JPEGMAFIA', done: true)
+            : raw.toLowerCase() == 'ye new'
+            ? _newSingle
             : raw.toLowerCase().contains('kanye')
             ? _kanye
             : GetMusicResults(albums: results, done: true),
@@ -314,6 +331,24 @@ void main() {
     for (final t in ['Late Registration', 'Yeezus', 'Cruel Summer', 'Lullaby Renditions of Kanye West']) {
       expect(find.text(t, skipOffstage: false), findsOneWidget, reason: '$t, once See all is tapped');
     }
+    await h.close();
+  });
+
+  testWidgets("an artist's latest release, a single out on Friday, under the top result", (tester) async {
+    final h = await open(tester, 'ye new');
+    expect(find.text('Latest release'), findsOneWidget);
+    expect(find.text('OUT OF MY MIND'), findsOneWidget, reason: 'there, and not again in the albums row');
+    double y(String t) => tester.getTopLeft(find.text(t)).dy;
+    expect(y('Top result'), lessThan(y('Latest release')));
+    expect(y('Latest release'), lessThan(y('OUT OF MY MIND')));
+    expect(y('OUT OF MY MIND'), lessThan(y('Albums')));
+    expect(find.text('BULLY'), findsOneWidget, reason: 'his albums still in their row');
+    await h.close();
+  });
+
+  testWidgets('no latest release when nothing is new', (tester) async {
+    final h = await open(tester, 'kanye west');
+    expect(find.text('Latest release'), findsNothing);
     await h.close();
   });
 

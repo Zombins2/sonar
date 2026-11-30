@@ -200,6 +200,7 @@ class SbTrack {
     this.album,
     this.albumId,
     this.duration,
+    this.plays = 0,
   });
 
   factory SbTrack.fromJson(SbJson j) => SbTrack._(
@@ -220,6 +221,10 @@ class SbTrack {
   final String? albumId;
   final Duration? duration;
 
+  /// How much it's played on Deezer (its "rank"); 0 when unknown. Kept out
+  /// of [raw], which goes to Soulbeet as it is.
+  final int plays;
+
   /// A song found on Deezer, on the Deezer album it's best found on.
   factory SbTrack.deezer({
     required String id,
@@ -229,16 +234,29 @@ class SbTrack {
     String? albumTitle,
     int seconds = 0,
     Uri? cover,
-  }) => SbTrack.fromJson({
-    'id': 'dz:$id',
-    'title': title,
-    'artist': artist,
-    'album_id': albumId == null ? null : 'dz:$albumId',
-    'album_title': albumTitle,
-    if (seconds > 0) 'duration': seconds,
-    SbAlbum._deezerKey: ?albumId,
-    if (cover != null) SbAlbum._coverKey: '$cover',
-  });
+    int plays = 0,
+  }) {
+    final t = SbTrack.fromJson({
+      'id': 'dz:$id',
+      'title': title,
+      'artist': artist,
+      'album_id': albumId == null ? null : 'dz:$albumId',
+      'album_title': albumTitle,
+      if (seconds > 0) 'duration': seconds,
+      SbAlbum._deezerKey: ?albumId,
+      if (cover != null) SbAlbum._coverKey: '$cover',
+    });
+    return SbTrack._(
+      t.raw,
+      id: t.id,
+      title: t.title,
+      artist: t.artist,
+      album: t.album,
+      albumId: t.albumId,
+      duration: t.duration,
+      plays: plays,
+    );
+  }
 
   /// The album this song is on, as far as a search knows it. Its artist is
   /// the song's (with any featured names); the album sheet swaps in the
