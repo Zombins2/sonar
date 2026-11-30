@@ -18,6 +18,7 @@ import 'state/soulbeet_providers.dart';
 import 'ui/desktop_shortcuts.dart';
 import 'ui/screens/search_screen.dart';
 import 'ui/shell/desktop_shell.dart';
+import 'ui/tv_popup_focus.dart';
 import 'ui/widgets/cover_art.dart';
 
 Future<void> main() async {
@@ -155,7 +156,7 @@ class _SonarAppState extends ConsumerState<SonarApp> {
         ? (context, child) => DesktopShortcuts(
             onShortcut: _shortcut,
             applies: (s) => shortcutApplies(s, tv: onTv, panelOpen: ref.read(desktopPanelProvider) != null),
-            child: child!,
+            child: TvPopupFocus(child: child!),
           )
         : null,
     routerConfig: ref.watch(routerProvider),

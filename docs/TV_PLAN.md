@@ -210,6 +210,11 @@ store.
   pill with dark letters on the Lyrics / Up next switch, and a ring a little
   apart round Play, which grows a touch. A green tint got lost over the
   coloured scenes. Cards don't grow: carousels clip at their edges.
+- **Menus, sheets and dialogs open on their first choice** on the TV
+  (`tv_popup_focus.dart`). Flutter opens them with nothing highlighted
+  (only a dropdown picks its current choice), so the first arrow guessed
+  (Up landed on the last item) and OK did nothing. Back closes one and the
+  highlight goes back to the button that opened it.
 - **The lava lamp is a traced shape**, not blurred circles: the TV's
   graphics chip blurs at a fraction of the screen's size, so blur-and-
   sharpen came out soft and smeared there. `lavaOutline` traces where the

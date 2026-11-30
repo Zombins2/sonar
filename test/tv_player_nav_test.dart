@@ -46,10 +46,12 @@ bool focusIn(Finder f) {
   return found;
 }
 
-/// Whether the highlighted control shows [f] (a label inside it).
+/// Whether the highlighted control shows [f] (a label inside it). A whole
+/// screen or popup with focus shows everything, and counts for nothing.
 bool focusShows(Finder f) {
   final ctx = _focus?.context;
   return ctx != null &&
+      _focus is! FocusScopeNode &&
       find.descendant(of: find.byElementPredicate((e) => e == ctx), matching: f).evaluate().isNotEmpty;
 }
 

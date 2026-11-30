@@ -25,6 +25,7 @@ import 'package:sonar/data/subsonic/subsonic_client.dart';
 import 'package:sonar/downloads/download_manager.dart';
 import 'package:sonar/state/providers.dart';
 import 'package:sonar/state/soulbeet_providers.dart';
+import 'package:sonar/ui/tv_popup_focus.dart';
 import 'package:sonar/ui/widgets/cover_art.dart';
 
 import 'fake_library.dart';
@@ -226,6 +227,8 @@ Future<Harness> pumpSonar(
           child: MaterialApp.router(
             debugShowCheckedModeBanner: false,
             theme: buildSonarTheme(),
+            // As in main.dart (it does nothing off the TV).
+            builder: (_, child) => TvPopupFocus(child: child!),
             routerConfig: ref.watch(routerProvider),
           ),
         ),
