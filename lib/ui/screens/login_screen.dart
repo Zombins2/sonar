@@ -126,7 +126,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       const SizedBox(height: 16),
                       Text('Sonar', textAlign: TextAlign.center, style: text.headlineMedium),
                       const SizedBox(height: 6),
-                      Text('Sign in to your Navidrome server', textAlign: TextAlign.center, style: text.bodyMedium),
+                      Text('Log in to your Navidrome server', textAlign: TextAlign.center, style: text.bodyMedium),
                       const SizedBox(height: 36),
                       if (widget.tv) ..._tvFields() else ..._fields(),
                       AnimatedSize(
@@ -201,6 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         labelText: 'Password',
         prefixIcon: const Icon(Icons.lock_rounded),
         suffixIcon: IconButton(
+          tooltip: _obscure ? 'Show password' : 'Hide password',
           icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
           onPressed: () => setState(() => _obscure = !_obscure),
         ),

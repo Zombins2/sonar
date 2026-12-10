@@ -500,12 +500,13 @@ class SoulbeetDownloads extends ChangeNotifier {
   }
 
   /// "Try again" on a failed album: only the import when the files are
-  /// already here, else the whole download.
+  /// already here, else the download again: the same songs, to the same
+  /// place (a Discover song stays one song, filed in Discover).
   Future<void> tryAgain(AlbumDownload d) async {
     final kept = d.keptFile;
     if (d.phase != AlbumPhase.failed) return;
     if (kept != null) return _reimport(d, kept, const SbChooseAuto(), AlbumPhase.failed);
-    if (d.album != null) await download(d.album!);
+    if (d.album != null) await download(d.album!, songs: d.songs, forDiscover: d.forDiscover);
   }
 
   Future<void> _reimport(AlbumDownload d, SbProgress f, SbImportChoice choice, AlbumPhase ifRefused) async {

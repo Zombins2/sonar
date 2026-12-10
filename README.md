@@ -2,7 +2,8 @@
 
 A music player for your own music server. Sonar plays from
 [Navidrome](https://www.navidrome.org/) (or any server that speaks the
-Subsonic API) on **Android**, **Windows** and **iPhone**.
+Subsonic API) on **Android**, **Windows**, **iPhone** and **Samsung TVs**
+(Tizen, build it yourself).
 
 It's a hobby project, shared as-is under the MIT license: take it, change it,
 make it yours. There's no support promise and no app store listing.
@@ -10,7 +11,7 @@ make it yours. There's no support promise and no app store listing.
 ## What it does
 
 - **Browse and play** your library: albums, artists, playlists, genres,
-  favourites, search. Gapless playback, a Spotify-style queue ("Play next",
+  favorites, search. Gapless playback, a Spotify-style queue ("Play next",
   "Add to queue"), shuffle and repeat, a sleep timer.
 - **Lock screen, notification and headset controls**, and **Android Auto**.
 - **Offline:** download albums and playlists (on Wi-Fi only unless you say
@@ -19,10 +20,20 @@ make it yours. There's no support promise and no app store listing.
 - **Lyrics:** synced lyrics scroll along and can be tapped to jump. When the
   server only has plain lyrics, timed ones can be fetched from LRCLIB (can be
   turned off).
+- **Lyric scenes:** a moving background in the cover's colours (lava lamp,
+  aurora or a drifting gradient) behind Now Playing. On a TV or a wide PC
+  window the controls fold away after a few seconds and the synced lyrics
+  play over it, a line at a time. Settings > Visuals > Moving background.
+- **Loops** (with Sonar Connect): short videos or GIFs you add for a song,
+  its album, its artist or any song (song menu > **Loop video**), played
+  behind Now Playing on every device. The server converts each one once with
+  ffmpeg.
 - **Quality caps** for Wi-Fi and mobile data, and scrobbling (play counts,
   and Last.fm / ListenBrainz if your server is set up for them).
 - **Windows desktop app** with media keys, the Windows media overlay, and
   crossfade / ReplayGain.
+- **Samsung TV app** (build it yourself, below): the desktop layout, driven
+  with the remote.
 - **Sonar Connect** (optional, small server add-on): your phone and PC see
   what each other is playing, control each other, and hand playback over.
 - **Get music** (optional, server add-on): search for albums you don't have,
@@ -70,6 +81,8 @@ Download from the [Releases](../../releases) page:
   when asked).
 - **Windows:** unzip `sonar-windows.zip` anywhere and run `sonar.exe`.
 - **iPhone:** `sonar-ios.ipa`, see below.
+- **Samsung TV:** no download; build it yourself
+  ([Samsung TV](#samsung-tv), under Building from source).
 
 Then log in with your server address, username and password. **Get music**
 appears by itself when the server has it.
@@ -130,8 +143,38 @@ To pre-fill your server on the login screen:
 If Flutter can't find a JDK, point it at Android Studio's:
 `flutter config --jdk-dir "<Android Studio>/jbr"`.
 
-The Windows build uses patched copies of three plugins, in `packages/`
-(what was changed and why: [`packages/PATCHES.md`](packages/PATCHES.md)).
+`packages/` holds patched copies of three plugins the Windows build uses
+(what was changed and why: [`packages/PATCHES.md`](packages/PATCHES.md)),
+and Sonar's own two TV packages, `just_audio_tizen` and `tv_keyboard_tizen`.
+
+### Samsung TV
+
+Samsung TVs run Tizen, not Android, so the TV app is built with
+[flutter-tizen](https://github.com/flutter-tizen/flutter-tizen) (TVs from
+2021, Tizen 6.0, onwards) and installed from a PC on the same network. There
+is no download: the signing certificate needs your Samsung account and your
+TV's ID, so each TV owner makes their own. [`tv/README.md`](tv/README.md) is
+the TV app; [`docs/TV_PLAN.md`](docs/TV_PLAN.md) has the design and the
+setup. You need:
+
+- the TV in developer mode with your PC's address (Apps > App Settings,
+  12345);
+- the Tizen SDK (Samsung's CLI installer) with the TV packages, the .NET SDK,
+  and flutter-tizen;
+- a Samsung certificate profile.
+
+```
+cd tv
+flutter-tizen run --release --dart-define=SONAR_TV=true
+```
+
+A TV can't join Tailscale, so the TV app (only) also accepts a plain
+`http://` home-network address, such as `http://192.168.1.20:4533`; open
+the server to your home network first ([`server/README.md`](server/README.md),
+"A TV on the home network"). Updating the app keeps your login only when
+installed with `sdb install`: `flutter-tizen install` uninstalls first, which
+signs the TV out. The TV app streams only (no downloads) and has no
+crossfade.
 
 ### Tests
 
@@ -139,8 +182,10 @@ The Windows build uses patched copies of three plugins, in `packages/`
 flutter test                                   # unit and widget tests
 flutter test integration_test -d windows       # the real Windows app against a fake server
 flutter test test/visual --dart-define=SCREENSHOTS=true   # screenshots of every screen, in build/screens/
-cd server/sonar_connect && python -m unittest -v test_relay
+cd server/sonar_connect && python -m unittest -v test_relay test_discover test_visuals
 ```
+
+The loop tests (`test_visuals`) need `ffmpeg` and `ffprobe` on the PATH.
 
 ### Code layout
 
@@ -153,12 +198,17 @@ lib/
   data/deezer/     Get music: searching Deezer's catalogue
   data/musicbrainz/  Get music: MusicBrainz search, and what's picked as a release
   data/discover/   Discover: songs downloaded to try, then kept or removed
+  data/lyrics/     synced lyrics from LRCLIB
   audio/           player (just_audio + audio_service), Android Auto menus
-  connect/         Sonar Connect client
+  downloads/       offline downloads of albums, playlists and songs
+  connect/         Sonar Connect client, and loops
   state/           Riverpod providers
-  core/            theme, routes, navigation
+  core/            theme, routes, navigation, lyric scene styles
   ui/              screens and widgets
-server/sonar_connect/   the Sonar Connect relay (Python, no dependencies)
+tv/                     the Samsung TV app: Tizen runner and TV-only packages (tv/README.md)
+packages/               patched Windows plugins, and Sonar's own TV player and keyboard
+server/                 the server installer and Docker setup (server/README.md)
+server/sonar_connect/   the Sonar Connect relay, Discover and loops (Python standard library, ffmpeg)
 docs/                   design notes
 ```
 
@@ -200,4 +250,6 @@ MIT, see [`LICENSE`](LICENSE). Bundled third-party code keeps its own license:
 the Figtree font (SIL Open Font License, `assets/fonts/OFL.txt`), the
 lyrics fonts Fredoka, Quicksand and DM Serif Display (SIL Open Font License,
 `assets/fonts/scenes/*-OFL.txt`) and the
-patched plugins in `packages/` (MIT and BSD-3-Clause, each with its `LICENSE`).
+three patched plugins in `packages/` (MIT and BSD-3-Clause, each with its
+`LICENSE`). Sonar's own packages there, `just_audio_tizen` and
+`tv_keyboard_tizen`, are under this repository's MIT license.

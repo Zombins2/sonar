@@ -14,7 +14,6 @@ dependencies:
   # The whole app; this package only adds what a TV needs.
   sonar:
     path: ..
-  just_audio_platform_interface: ^4.6.0
   just_audio_tizen:
     path: ../packages/just_audio_tizen
   # Sonar's own keyboard connection (flutter-tizen's doubles SmartThings typing).

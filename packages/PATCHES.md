@@ -5,6 +5,9 @@ published versions don't have. Each change is marked `Sonar patch` in the
 source. All of these were found or confirmed by running the real Windows app
 (`integration_test/`) against a local fake server.
 
+The other two folders here, `just_audio_tizen` and `tv_keyboard_tizen`, are
+not copies: they're Sonar's own (see the end of this file).
+
 ## just_audio_windows 0.2.3 (bdlukaa, MIT)
 
 - **Main-thread events** (`windows/main_thread.hpp`, `player.hpp`): WinRT raises
@@ -47,3 +50,14 @@ source. All of these were found or confirmed by running the real Windows app
   component. Small stand-ins with the same names do the same conversions
   (ANSI code page) using `MultiByteToWideChar`/`WideCharToMultiByte`.
   Wired in through `dependency_overrides` in pubspec.yaml.
+
+## Sonar's own TV packages (MIT, the repository's `LICENSE`)
+
+Written for the Samsung TV app in `tv/`, not patched from anything, so they
+have no `LICENSE` of their own: the root MIT license covers them. Design:
+[`docs/TV_PLAN.md`](../docs/TV_PLAN.md).
+
+- **just_audio_tizen**: just_audio's player on Samsung TVs, in Dart on top of
+  Samsung's `audioplayers_tizen`.
+- **tv_keyboard_tizen**: typing on the TV through Sonar's own keyboard
+  connection (native), which handles the SmartThings phone keyboard.

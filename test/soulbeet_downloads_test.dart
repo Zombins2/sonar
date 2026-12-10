@@ -513,6 +513,18 @@ void main() {
       expect((d.source, d.quality, d.phase), ('peer1', 'flac', AlbumPhase.downloading));
     });
 
+    test('Try again on a failed Discover song gets that song again, into Discover', () async {
+      final d = await downloads.download(legalizeIt(), songs: oneSong(), forDiscover: true);
+      await until(() => server.sockets.isNotEmpty, 'the live feed to open');
+      server.push(progress({'Failed': 'Transfer rejected: Banned'}, percent: 0, retryable: true));
+      await until(() => d.phase == AlbumPhase.failed, 'failed');
+      await downloads.tryAgain(d);
+      expect(queued(), [
+        for (var i = 0; i < 2; i++) (r'music\Peter Tosh\Legalize It\18 Burial.flac', '/music-discover'),
+      ], reason: 'the one song, not the album, and not into the library');
+      expect(server.bodiesFor('/api/auto-download'), isEmpty);
+    });
+
     test('only on compilations: not downloaded, saying why (beets would file it as one)', () async {
       final poll = soulbeetFixture('download_search_poll_done')['response']! as Map<String, Object?>;
       server.overrides['/api/download/search/poll'] = (

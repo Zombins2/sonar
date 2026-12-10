@@ -6,6 +6,7 @@ import '../../core/platform.dart';
 import '../../core/theme.dart';
 import '../../data/discovery.dart';
 import '../../data/subsonic/models.dart';
+import '../../state/mix_providers.dart';
 import '../../state/providers.dart';
 import '../../state/soulbeet_providers.dart';
 import '../widgets/common.dart';
@@ -22,10 +23,10 @@ String greeting([DateTime? now]) {
   return 'Good evening';
 }
 
-const _topRows = [(AlbumListType.newest, 'Recently Added'), (AlbumListType.recent, 'Recently Played')];
+const _topRows = [(AlbumListType.newest, 'Recently added'), (AlbumListType.recent, 'Recently played')];
 const _bottomRows = [
-  (AlbumListType.frequent, 'Most Played'),
-  (AlbumListType.random, 'Random Picks'),
+  (AlbumListType.frequent, 'Most played'),
+  (AlbumListType.random, 'Random picks'),
   (AlbumListType.starred, 'Favorites'),
 ];
 const _rows = [..._topRows, ..._bottomRows];
@@ -37,10 +38,11 @@ class HomeScreen extends ConsumerWidget {
     for (final (type, _) in _rows) {
       ref.invalidate(albumListProvider(type));
     }
+    // New mixes: another round, around whoever is most played now.
+    ref.read(mixRoundProvider.notifier).state++;
     ref
       ..invalidate(starredProvider)
-      ..invalidate(mixSeedsProvider)
-      ..invalidate(mixProvider)
+      ..invalidate(topArtistsProvider)
       ..invalidate(rediscoverProvider)
       ..invalidate(unplayedProvider);
     await Future.wait([

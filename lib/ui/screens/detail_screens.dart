@@ -6,6 +6,7 @@ import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/discovery.dart';
 import '../../data/subsonic/models.dart';
+import '../../state/mix_providers.dart';
 import '../../state/providers.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_art.dart';
@@ -50,7 +51,7 @@ class AlbumScreen extends ConsumerWidget {
         final parts = [
           'Album',
           if (a.year != null && a.year! > 0) '${a.year}',
-          '${a.songs.length} ${a.songs.length == 1 ? 'song' : 'songs'}',
+          countOf(a.songs.length, 'song'),
           formatLongDuration(a.duration),
         ];
         return CollectionView(
@@ -96,7 +97,7 @@ class PlaylistScreen extends ConsumerWidget {
         heroTag: 'playlist-${p.id}',
         title: p.name,
         byline: p.owner ?? 'Playlist',
-        meta: ['Playlist', '${p.songs.length} songs', formatLongDuration(p.duration)].join(' · '),
+        meta: ['Playlist', countOf(p.songs.length, 'song'), formatLongDuration(p.duration)].join(' · '),
         songs: p.songs,
         source: PlaybackSource(SourceKind.playlist, p.id, p.name),
         placeholderIcon: Icons.queue_music_rounded,
@@ -123,7 +124,7 @@ class MixScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mix = ref.watch(mixProvider(artistId));
     final seed = ref.watch(mixSeedsProvider).valueOrNull?.where((s) => s.artistId == artistId).firstOrNull;
-    final title = preview.title ?? (seed == null ? 'Your Mix' : mixTitle(seed));
+    final title = preview.title ?? (seed == null ? 'Your mix' : mixTitle(seed));
     final source = PlaybackSource(SourceKind.mix, artistId, title);
     final songs = mix.valueOrNull ?? const <Song>[];
     if (mix.hasError) {
@@ -138,7 +139,7 @@ class MixScreen extends ConsumerWidget {
           ? ''
           : [
               'Made for you',
-              '${songs.length} songs',
+              countOf(songs.length, 'song'),
               formatLongDuration(songs.fold(Duration.zero, (t, s) => t + s.duration)),
             ].join(' · '),
       songs: songs,
@@ -242,6 +243,7 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                     child: Row(
                       children: [
                         IconButton(
+                          tooltip: starred == true ? 'Remove from favorites' : 'Add to favorites',
                           icon: Icon(
                             starred == true ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                             color: starred == true ? buttonColorFor(color) : SonarColors.textSecondary,
@@ -257,15 +259,19 @@ class _ArtistScreenState extends ConsumerState<ArtistScreen> {
                         IconButton(
                           tooltip: 'Artist radio',
                           icon: const Icon(Icons.radio_rounded, color: SonarColors.textSecondary),
-                          onPressed: () => playRadio(
-                            ref.read(controlsProvider),
-                            ref.read(clientProvider),
-                            PlaybackSource(SourceKind.radio, a.id, '${a.name} Radio'),
-                            (client) => artistRadio(client, a.id, a.name),
-                            (m) => showSnack(context, m),
-                          ),
+                          onPressed: () {
+                            // Looked up now: the radio may load after this page has closed.
+                            final messenger = ScaffoldMessenger.of(context);
+                            playRadio(
+                              ref.read(controlsProvider),
+                              ref.read(clientProvider),
+                              PlaybackSource(SourceKind.radio, a.id, '${a.name} Radio'),
+                              (client) => artistRadio(client, a.id, a.name),
+                              (m) => snackOn(messenger, m),
+                            );
+                          },
                         ),
-                        Text('${albums.length} ${albums.length == 1 ? 'album' : 'albums'}', style: text.bodyMedium),
+                        Text(countOf(albums.length, 'album'), style: text.bodyMedium),
                         const Spacer(),
                         _ShuffleButton(color: buttonColorFor(color), onPressed: () => _shuffleAll(ref, a)),
                       ],

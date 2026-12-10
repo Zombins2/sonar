@@ -23,8 +23,10 @@ import 'package:sonar/data/deezer/deezer_client.dart';
 import 'package:sonar/data/lyrics/lrclib_client.dart';
 import 'package:sonar/data/subsonic/subsonic_client.dart';
 import 'package:sonar/downloads/download_manager.dart';
+import 'package:sonar/state/mix_providers.dart';
 import 'package:sonar/state/providers.dart';
 import 'package:sonar/state/soulbeet_providers.dart';
+import 'package:sonar/ui/screens/settings_screen.dart' show cacheSizeProvider;
 import 'package:sonar/ui/tv_popup_focus.dart';
 import 'package:sonar/ui/widgets/cover_art.dart';
 
@@ -105,6 +107,8 @@ class Harness {
   final SonarAudioHandler handler;
   final AppDatabase _db;
   final GlobalKey _key;
+
+  ProviderContainer get container => ProviderScope.containerOf(tester.element(find.byKey(_key)));
 
   /// Text drawn in anything but Figtree (a style that replaces the inherited
   /// one without naming the family falls back to the system font).
@@ -213,6 +217,8 @@ Future<Harness> pumpSonar(
         connectEnabledProvider.overrideWithValue(false), // No relay here.
         soulbeetEnabledProvider.overrideWithValue(false), // Nor Soulbeet, unless a test adds one.
         deezerClientProvider.overrideWithValue(DeezerClient(base: 'http://127.0.0.1:9')), // Nor Deezer.
+        mixRoundProvider.overrideWith((_) => 0), // The same mixes every render.
+        cacheSizeProvider.overrideWith((_) async => 48 << 20), // Tests have no temp folder to measure.
         coverImageOverrideProvider.overrideWithValue((id) => covers[id] ?? covers['c1']!),
         playingProvider.overrideWith((_) => Stream.value(true)),
         loopModeProvider.overrideWith((_) => Stream.value(LoopMode.off)),

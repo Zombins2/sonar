@@ -36,6 +36,13 @@ final credentialsStoreProvider = Provider((_) => CredentialsStore());
 final serverFinderProvider = Provider((_) => ServerFinder());
 final downloadManagerProvider = ChangeNotifierProvider<DownloadManager>((_) => throw UnimplementedError());
 
+/// What the downloads take on disk. Measured again when a song finishes
+/// or is removed, not on every progress tick.
+final downloadBytesProvider = FutureProvider.autoDispose<int>((ref) {
+  ref.watch(downloadManagerProvider.select((dm) => dm.songs.values.where((s) => s.status == DownloadStatus.done).length));
+  return ref.read(downloadManagerProvider).totalBytes();
+});
+
 // ---- Session -----------------------------------------------------------------
 
 class SessionNotifier extends AsyncNotifier<ServerCredentials?> {
@@ -316,24 +323,12 @@ final genreAlbumsProvider = FutureProvider.autoDispose.family<List<Album>, Strin
 
 // ---- Discovery ---------------------------------------------------------------
 
-/// The artists "Made for you" mixes are built around: the most played.
-/// Not auto-disposed, since [mixProvider] keeps it alive anyway.
-final mixSeedsProvider = FutureProvider<List<MixSeed>>(
-  (ref) async => topArtists(await requireClient(ref).getAlbumList2(AlbumListType.frequent, size: 60)),
+/// The most played artists, most first: whom "Made for you" mixes
+/// (state/mix_providers.dart), Get music's suggestions and Discover are
+/// built around.
+final topArtistsProvider = FutureProvider<List<MixSeed>>(
+  (ref) async => topArtists(await requireClient(ref).getAlbumList2(AlbumListType.frequent, size: 100)),
 );
-
-/// One mix per artist. Kept for the session so it doesn't reshuffle on every visit.
-final mixProvider = FutureProvider.family<List<Song>, String>((ref, artistId) async {
-  final client = requireClient(ref);
-  final seeds = await ref.watch(mixSeedsProvider.future);
-  var seed = seeds.where((s) => s.artistId == artistId).firstOrNull;
-  if (seed == null) {
-    // Opened from a link after the top artists changed.
-    final a = await client.getArtist(artistId);
-    seed = MixSeed(artistId: a.id, artist: a.name, coverArt: a.coverArt);
-  }
-  return artistMix(client, seed);
-});
 
 /// Albums played a lot, but not lately.
 final rediscoverProvider = FutureProvider.autoDispose<List<Album>>((ref) async {
@@ -638,8 +633,8 @@ class LoopsNotifier extends AsyncNotifier<List<Loop>> {
 
 final loopsProvider = AsyncNotifierProvider<LoopsNotifier, List<Loop>>(LoopsNotifier.new);
 
-/// The loop for what's playing and where to fetch it, or null.
-/// Which loop is for what's playing (its song, album, artist or the pool).
+/// Which loop is for what's playing (its song, album, artist or the pool),
+/// or null.
 final playingLoopProvider = Provider<Loop?>((ref) {
   final item = ref.watch(mediaItemProvider).valueOrNull;
   if (item == null) return null;
@@ -790,7 +785,7 @@ final loopModeProvider = StreamProvider<LoopMode>(
   (ref) => ref.watch(remotePlayerProvider)?.loopModeStream ?? ref.watch(audioHandlerProvider).player.loopModeStream,
 );
 
-/// Position, buffered position and duration, sampled for the scrubber.
+/// Position and duration, sampled for the scrubber.
 class PositionData {
   const PositionData(this.position, this.duration);
   final Duration position;

@@ -1,7 +1,9 @@
 # Discover: new songs downloaded for you, kept only if you want them
 
-Status: written 2026-11-15. Step 0 checks done; server step built and live
-(2026-11-15); app part 1 built 2026-11-16 (see "App part 1, as built").
+Status: step 0 checks, the server step and app part 1 built, and released in
+Sonar 1.2.0 with the README notes (see "App part 1, as built"). App part 2
+(Keep / Remove on the player screen, the Discover mix in "Made for you", new
+songs in autoplay) is not built yet.
 
 ## What it does
 
@@ -13,7 +15,7 @@ you listen to. Each one has two buttons: **Keep** moves it into your library,
 Discover until you do.
 
 Keep / Remove exist only for Discover songs. The main library gets no
-like/dislike system. (Sonar's existing Favourites heart is unrelated and
+like/dislike system. (Sonar's existing Favorites heart is unrelated and
 unchanged.)
 
 ## Decisions made
@@ -124,7 +126,7 @@ server was changed.
      `libraryPath`. Connect checks `libraryId` is Discover's as well as the
      resolved path.
    - **Moving a file from Discover into the main library and rescanning keeps
-     the same song id, play count and Favourites heart.**
+     the same song id, play count and Favorites heart.**
    - **Deleting a file** drops the song from every list, but Navidrome keeps it
      as "missing" (`getSong` still answers) until an admin clears it. Connect
      clears it right after the rescan with `DELETE /api/missing?id=<songId>`,
@@ -138,7 +140,7 @@ server was changed.
      matched on MusicBrainz.
    - Not run: a real Soulseek download into `/music-discover`. That needs the
      new mount, so it's the first thing tested in the server step, with the
-     owner's go-ahead.
+     maintainer's go-ahead.
 4. **Moving a beets row between libraries: works, and simply.**
    - beets 2.11 stores paths relative to the library folder, so the `items` row
      and its `item_attributes` copy across unchanged.
@@ -182,30 +184,22 @@ server was changed.
   `/downloads/<batch>` with Soulbeet's import driver (what the live check
   below had to do).
 
-### Live check on the owner's server (2026-11-15)
+### Live check on a real server (2026-11-15)
 
-- Connect created the Discover library on start-up. The only Navidrome user
-  is an admin, who sees every library already.
-- One song, Toots & The Maytals' "Country Road" (*Funky Kingston*, release
-  `a845f358-…`), was downloaded through Soulbeet into `/music-discover` with
-  the app's own client (17 MB FLAC, seconds). Soulbeet's album-mode import
-  skipped it ("No close match"), as expected. The test script missed the live
-  retry, so it was imported with Soulbeet's driver and the release, which
-  filed it as `Toots & The Maytals/Funky Kingston/08 Country Road.flac` with
-  its cover.
-- **First keep failed and left a copy behind.** Connect ran as user `relay`
-  and couldn't delete the root-owned original. The cross-mount move had
-  already copied the file into the library, so the song was in both places.
-  The copy (byte-identical) and Navidrome's entry for it were removed by hand.
+- A real song download into `/music-discover` worked, and Soulbeet's
+  album-mode import skipped it ("No close match"), as expected: the retry
+  with the release is what files it. The test script missed the live retry,
+  so it was imported by hand with Soulbeet's driver and the release.
+- **A keep across two mounts can fail halfway.** Connect, running as an
+  ordinary user, couldn't delete the root-owned original after the move had
+  already copied it into the library, so the song was in both places.
   - Fixed: moves now undo themselves (`_move`: copy, then delete the original,
     else remove the copy and any folders made). Two tests force the
     cross-mount path, and four mutations prove them.
   - Connect now runs as root in the compose file.
-- **Second keep worked.** Same Navidrome song id, now in the main library and
-  gone from Discover. The file and cover are under `Soulbeet/`. beets' main
-  database has the song and its album, with `artpath` rewritten to `/music/…`.
-  Discover's database is empty, and `beet update -p` finds nothing to change.
-- The kept song stays in the owner's library.
+- After the fix a keep did everything above: same Navidrome song id, file and
+  cover in the main library, beets rows moved with `artpath` rewritten, and
+  `beet update -p` finding nothing to change in either library.
 
 ### App part 1, as built (2026-11-16)
 
@@ -216,7 +210,7 @@ server was changed.
 - **Library screens show the main library only.** The app asks Connect which
   library is Discover's and sends every other library's id as
   `musicFolderId` on albums, artists, songs, search, random, genres and
-  favourites. Navidrome takes the id repeated when there are several. The ids
+  favorites. Navidrome takes the id repeated when there are several. The ids
   are kept, so the next start is filtered from the first screen. Discover's
   song ids are also left out of similar and top songs (radio, autoplay,
   mixes); part 2 mixes them back in at the chosen rate. With Discover off on
@@ -282,7 +276,7 @@ Soulbeet has a Discovery feature that does much of this already:
 
 It isn't used here because:
 - it only gets ideas from Last.fm or ListenBrainz listening history, which
-  needs an account (the owner doesn't want extra accounts);
+  needs an account (Sonar shouldn't ask you for extra accounts);
 - unrated songs expire after a set number of days (default 7);
 - it files songs inside the main music folder (`<folder>/Discovery/<profile>`),
   so they'd mix into the main library.

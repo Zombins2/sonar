@@ -1,4 +1,5 @@
 import 'soulbeet_models.dart';
+import '../names.dart';
 
 /// Lowest Soulbeet match score a copy needs before Sonar picks it itself.
 const minPickScore = 0.9;
@@ -47,10 +48,10 @@ bool isCopyOf(SbSource copy, List<SbTrack> songs) {
   if (songs.isEmpty) return true;
   var found = 0;
   for (final song in songs) {
-    final title = _plain(song.title);
+    final title = plainName(song.title);
     final file =
-        copy.files.where((f) => _plain(f.title) == title).firstOrNull ??
-        copy.files.where((f) => _sameName(_plain(f.title), title)).firstOrNull;
+        copy.files.where((f) => plainName(f.title) == title).firstOrNull ??
+        copy.files.where((f) => sameName(plainName(f.title), title)).firstOrNull;
     if (file == null) continue;
     final (want, have) = (song.duration, file.length);
     if (want != null && have != null) {
@@ -65,15 +66,8 @@ bool isCopyOf(SbSource copy, List<SbTrack> songs) {
 /// Whether beets' [match] for what downloaded is [album], in any pressing:
 /// the same name and artist (or a longer form of either, "BULLY (Deluxe)").
 bool matchIsAlbum(SbMatch match, SbAlbum album) =>
-    _sameName(_plain(match.title), _plain(album.title)) && _sameName(_plain(match.artist), _plain(album.artist));
+    sameName(plainName(match.title), plainName(album.title)) && sameName(plainName(match.artist), plainName(album.artist));
 
-String _plain(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
-
-/// The same name, or one a longer form of the other ("BULLY" and "BULLY
-/// (Deluxe)", "Chase the Devil" and "Chase the Devil feat. ..."). Names too
-/// short to tell must match whole.
-bool _sameName(String a, String b) =>
-    a == b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
 
 /// Where to download [songs] (titles) of [album] (a title) from: one person's
 /// copy of that album with every song asked for, best first (lossless, then
@@ -86,16 +80,16 @@ bool _sameName(String a, String b) =>
   required String album,
   required List<String> songs,
 }) {
-  final want = _plain(album);
+  final want = plainName(album);
   final picks = <({SbSource source, List<SbSourceFile> files})>[];
   for (final s in sources) {
-    if (want.isEmpty || !_sameName(_plain(s.title), want)) continue;
+    if (want.isEmpty || !sameName(plainName(s.title), want)) continue;
     final files = <SbSourceFile>[];
     for (final song in songs) {
-      final title = _plain(song);
+      final title = plainName(song);
       final f =
-          s.files.where((f) => _plain(f.title) == title).firstOrNull ??
-          s.files.where((f) => _sameName(_plain(f.title), title)).firstOrNull;
+          s.files.where((f) => plainName(f.title) == title).firstOrNull ??
+          s.files.where((f) => sameName(plainName(f.title), title)).firstOrNull;
       if (f == null) break;
       files.add(f);
     }

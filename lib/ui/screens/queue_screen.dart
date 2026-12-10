@@ -94,6 +94,14 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SliverReorderableList(
     itemCount: count,
+    // Rows are see-through (the desktop panel sits over the cover's colors);
+    // only the one being dragged gets a backing.
+    proxyDecorator: (child, _, _) => Material(
+      color: SonarColors.surfaceElevated,
+      borderRadius: BorderRadius.circular(SonarRadius.art),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    ),
     onReorder: (from, to) {
       // ReorderableList reports `to` as the slot before removal.
       final target = to > from ? to - 1 : to;
@@ -113,7 +121,7 @@ class _Section extends StatelessWidget {
         ),
         onDismissed: (_) => handler.removeQueueItemAt(qi),
         child: Material(
-          color: SonarColors.background,
+          type: MaterialType.transparency,
           child: MediaItemTile(
             item: item,
             onTap: () => handler.skipToQueueItem(qi),

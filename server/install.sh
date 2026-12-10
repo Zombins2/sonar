@@ -22,7 +22,9 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PARTS="docker-compose.yml setup sonar_connect port-sync beets navidrome"
+# Sonar Connect: only what its Dockerfile copies, not its tests.
+PARTS="docker-compose.yml setup port-sync beets navidrome
+  sonar_connect/Dockerfile sonar_connect/relay.py sonar_connect/discover.py sonar_connect/visuals.py"
 DEFAULTS=no
 [ "${1:-}" = "--defaults" ] && DEFAULTS=yes
 
@@ -174,7 +176,8 @@ load_old "$ENV_PATH"
 if [ "$HERE" != "$INSTALL_DIR" ]; then
   for p in $PARTS; do
     [ -e "$HERE/$p" ] || fail "$HERE/$p is missing: run install.sh from Sonar's server folder."
-    cp -R "$HERE/$p" "$INSTALL_DIR/"
+    mkdir -p "$INSTALL_DIR/$(dirname "$p")"
+    cp -R "$HERE/$p" "$INSTALL_DIR/$(dirname "$p")/"
   done
 fi
 

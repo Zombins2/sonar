@@ -172,9 +172,21 @@ ThemeData buildSonarTheme({bool? tv}) {
       showDragHandle: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(SonarRadius.card))),
     ),
+    dialogTheme: const DialogThemeData(backgroundColor: SonarColors.surfaceElevated),
+    popupMenuTheme: const PopupMenuThemeData(color: SonarColors.surfaceElevated),
+    // Off, Material's own switch is a dark track on a dark page, easy to
+    // miss: a grey thumb and outline show it's there and off.
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? null : SonarColors.textSecondary),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? null : SonarColors.textSecondary,
+      ),
+    ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: SonarColors.surfaceElevated,
+      // Its lighter grey sets it apart; a shadow on near-black reads as a second frame.
+      elevation: 0,
       // SnackBar uses this style as is (no merge with the theme), so name the family.
       contentTextStyle: TextStyle(fontFamily: SonarFonts.family, color: SonarColors.textPrimary),
     ),

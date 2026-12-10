@@ -81,7 +81,6 @@ class _SortButton extends ConsumerWidget {
         return PopupMenuButton<LibrarySort>(
           tooltip: 'Sort',
           icon: const Icon(Icons.sort_rounded),
-          color: SonarColors.surfaceElevated,
           initialValue: sort,
           onSelected: (s) => ref.read(librarySortProvider.notifier).state = s,
           itemBuilder: (_) => [
@@ -384,11 +383,6 @@ class _ShuffleHeader extends StatelessWidget {
   );
 }
 
-final _downloadBytesProvider = FutureProvider.autoDispose<int>((ref) {
-  final dm = ref.watch(downloadManagerProvider);
-  return dm.totalBytes();
-});
-
 /// Everything saved for offline play, newest first.
 class _DownloadsTab extends ConsumerWidget {
   const _DownloadsTab();
@@ -404,7 +398,7 @@ class _DownloadsTab extends ConsumerWidget {
         message: 'Tap the download button on an album or playlist to keep it on your phone for offline play.',
       );
     }
-    final bytes = ref.watch(_downloadBytesProvider).valueOrNull;
+    final bytes = ref.watch(downloadBytesProvider).valueOrNull;
     final allSongs = {
       for (final c in collections)
         for (final s in c.songs)
@@ -414,7 +408,7 @@ class _DownloadsTab extends ConsumerWidget {
       padding: _listPadding(context),
       children: [
         _ShuffleHeader(
-          label: '${allSongs.length} songs${bytes == null ? '' : ' · ${_formatBytes(bytes)}'}',
+          label: '${countOf(allSongs.length, 'song')}${bytes == null ? '' : ' · ${formatBytes(bytes)}'}',
           onShuffle: allSongs.isEmpty ? null : () => ref.read(controlsProvider).playSongs(allSongs, shuffle: true),
         ),
         for (final c in collections) _DownloadRow(collection: c),
@@ -451,7 +445,6 @@ class _DownloadRow extends ConsumerWidget {
         final ok = await showDialog<bool>(
           context: context,
           builder: (d) => AlertDialog(
-            backgroundColor: SonarColors.surfaceElevated,
             title: const Text('Remove download?'),
             content: Text('"${collection.title}" will no longer be available offline.'),
             actions: [
@@ -510,10 +503,4 @@ class _DownloadRow extends ConsumerWidget {
       ),
     );
   }
-}
-
-String _formatBytes(int b) {
-  if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(0)} KB';
-  if (b < 1024 * 1024 * 1024) return '${(b / 1024 / 1024).toStringAsFixed(0)} MB';
-  return '${(b / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
 }

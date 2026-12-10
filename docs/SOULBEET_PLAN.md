@@ -1,5 +1,12 @@
 # Get Music: Soulbeet inside Sonar
 
+Status: built (see "What was built"), and extended since: searches go to
+Deezer first, with MusicBrainz below; you can pick single songs as well as
+albums, see an artist's popular songs and latest release, and get album
+suggestions by artists like the ones you play before you search. Discover
+([DISCOVER_PLAN.md](DISCOVER_PLAN.md)) downloads single songs through the
+same flow, and the server installer sets Soulbeet up (`server/`).
+
 Search for albums you don't have, download them, and watch them arrive, from
 Sonar on the phone and the PC. Sonar talks to the Soulbeet server that already
 runs beside Navidrome (search on Deezer, else MusicBrainz, and file by the
@@ -63,7 +70,7 @@ Things the recording showed that change the design:
   Navidrome's `startScan` needs an admin, which the app's login is not. So a
   finished album does not show up in Sonar until Navidrome's next hourly scan.
 
-## Decisions (owner chose both recommendations, 2026-11-12)
+## Decisions (the maintainer chose both recommendations, 2026-11-12)
 
 1. **Which copy:** Sonar runs the source search itself and takes the best complete
    **lossless** copy (`pickSource`: score >= 0.9, every track, then a free slot, a
@@ -72,7 +79,7 @@ Things the recording showed that change the design:
 2. **New albums in Navidrome:** the Sonar Connect relay has `POST /rescan` (a Sonar
    session, no arguments) and starts a scan with a Navidrome admin login from
    `server/sonar_connect/.env` (`NAVIDROME_ADMIN_USER`, `NAVIDROME_ADMIN_PASSWORD`;
-   the owner types it). At most one scan per 10 s. Without the login it answers 503
+   you type it when the installer asks). At most one scan per 10 s. Without the login it answers 503
    and albums wait for the hourly scan.
 
 ## What was built

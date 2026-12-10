@@ -226,6 +226,7 @@ class ConnectLink {
             index: arg('index'),
             shuffle: a['shuffle'] == true,
             source: PlaybackSource.fromJson(a['source']),
+            position: Duration(milliseconds: (a['positionMs'] as num?)?.toInt() ?? 0),
           );
         case 'shuffle':
           await handler.toggleShuffle();

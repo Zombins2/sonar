@@ -114,7 +114,7 @@ class ArtistListTile extends StatelessWidget {
   Widget build(BuildContext context) => _MediaRow(
     leading: CoverArt(coverArt: artist.coverArt, size: 56, circle: true, icon: Icons.person_rounded),
     title: artist.name,
-    subtitle: artist.albumCount == 1 ? '1 album' : '${artist.albumCount} albums',
+    subtitle: countOf(artist.albumCount, 'album'),
     onTap: () => context.openArtist(artist.id),
   );
 }
@@ -137,7 +137,7 @@ class PlaylistListTile extends StatelessWidget {
       inset: 3,
     ),
     title: playlist.name,
-    subtitle: '${playlist.songCount} songs${playlist.owner != null ? ' · ${playlist.owner}' : ''}',
+    subtitle: '${countOf(playlist.songCount, 'song')}${playlist.owner != null ? ' · ${playlist.owner}' : ''}',
     onTap: () => context.openPlaylist(playlist.id, preview: playlist),
     onLongPress: () => showPlaylistQuickActions(context, playlist),
   );
@@ -172,7 +172,7 @@ class PlaylistCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
-        Text('${playlist.songCount} songs', style: Theme.of(context).textTheme.bodySmall),
+        Text(countOf(playlist.songCount, 'song'), style: Theme.of(context).textTheme.bodySmall),
       ],
     ),
   );

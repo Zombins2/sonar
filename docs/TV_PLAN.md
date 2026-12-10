@@ -1,8 +1,14 @@
 # Sonar on Samsung TVs
 
-Status: steps 0 and 1 done (Sonar signs in and plays on the TV); step 2
-(remote and TV layout) in progress: Back, sliders, media keys and the focus
-highlight done.
+Status: steps 0 to 2 done. Sonar signs in and plays on the TV, and the
+remote reaches everything: Back, the media keys, sliders, the focus
+highlight, menus and dialogs, the Now Playing grid and lean-back, and typing
+through `tv_keyboard_tizen`, with tests at the TV's 1920x1080
+(`test/tv_*_test.dart`). Step 3 in part: Connect works from the TV (the TV
+as a player your phone can control), and crossfade is off on the TV by
+design (below); a larger couch-sized scale, long-session stability and
+memory are still to do. Step 4: the README has the build-it-yourself
+section; the release notes don't mention the TV yet.
 
 ## How it's built
 
@@ -120,10 +126,10 @@ store.
   12345).
 - The Tizen SDK (Samsung's CLI installer) with the TV packages, the .NET SDK,
   and flutter-tizen.
-- A Samsung certificate profile: needs the owner's Samsung account and the
-  TV's DUID, so each TV owner makes their own. That's why release CI can't
-  ship a TV build others could install; the README gets "build it yourself"
-  steps instead.
+- A Samsung certificate profile: needs your Samsung account and the TV's
+  DUID, so each TV owner makes their own. That's why release CI can't ship a
+  TV build others could install; the README has "build it yourself" steps
+  instead.
 - `flutter-tizen run --release` (or `install`) over the network.
 
 ## Steps

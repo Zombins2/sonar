@@ -10,7 +10,8 @@ const handoffMaxAge = Duration(days: 14);
 /// What to call the device that saved [clientName] (the Subsonic `c`).
 String deviceName(String? clientName) => switch (clientName) {
   SubsonicClient.desktopClientName => 'your PC',
-  'sonar' => 'your phone',
+  SubsonicClient.tvClientName => 'your TV',
+  SubsonicClient.phoneClientName => 'your phone',
   null || '' => 'another device',
   final other => other,
 };

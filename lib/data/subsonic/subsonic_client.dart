@@ -68,10 +68,17 @@ class SubsonicClient {
 
   static const apiVersion = '1.16.1';
 
-  /// Sent as `c`. The desktop app names itself apart from the phone, so the
-  /// server's saved queue says which device left it.
-  static String clientName = 'sonar';
+  /// Sent as `c`. Each kind of device names itself apart ([clientNameFor]),
+  /// so the server's saved queue says which device left it.
+  static String clientName = phoneClientName;
+  static const phoneClientName = 'sonar';
   static const desktopClientName = 'sonar-desktop';
+  static const tvClientName = 'sonar-tv';
+
+  /// The [clientName] for this device. The TV gets the desktop layout but
+  /// isn't a PC.
+  static String clientNameFor({required bool tv, required bool desktop}) =>
+      tv ? tvClientName : (desktop ? desktopClientName : phoneClientName);
 
   final ServerCredentials credentials;
   final ResponseCache? cache;
@@ -164,7 +171,8 @@ class SubsonicClient {
   static bool isLoopback(String host) => _loopbackHosts.contains(host);
 
   /// Builds an authenticated URL (cover art, streams, downloads). These
-  /// contain a one-time token, never the password.
+  /// carry a salted token, never the password; the token still logs in, so
+  /// they aren't logged.
   Uri buildUrl(String endpoint, [Map<String, Object?> params = const {}]) {
     final query = <String, Object>{..._authParams()};
     params.forEach((k, v) {
@@ -319,9 +327,11 @@ class SubsonicClient {
 
   /// Songs in the library like [id] (a song, album or artist id), from the
   /// server's Last.fm / ListenBrainz agents. Empty when nothing matches.
-  Future<List<Song>> getSimilarSongs2(String id, {int count = 50}) async {
+  /// [withHidden]: Discover's songs too ([LibraryScope.hidden]), for mixes.
+  Future<List<Song>> getSimilarSongs2(String id, {int count = 50, bool withHidden = false}) async {
     final body = await request('getSimilarSongs2', params: {'id': id, 'count': count});
-    return _shown(jsonList((body['similarSongs2'] as Map?)?['song']).map(Song.fromJson).toList());
+    final songs = jsonList((body['similarSongs2'] as Map?)?['song']).map(Song.fromJson).toList();
+    return withHidden ? songs : _shown(songs);
   }
 
   /// An artist's most popular songs that are in the library. Takes the name, not the id.
@@ -349,11 +359,6 @@ class SubsonicClient {
   Future<Album> getAlbum(String id) async {
     final body = await request('getAlbum', params: {'id': id}, cached: true);
     return Album.fromJson((body['album'] as Map).cast());
-  }
-
-  Future<Song> getSong(String id) async {
-    final body = await request('getSong', params: {'id': id}, cached: true);
-    return Song.fromJson((body['song'] as Map).cast());
   }
 
   Future<SearchResult> search3(

@@ -65,9 +65,17 @@ void main() {
       expect(offer(_queue(changed: now.subtract(const Duration(days: 20)))), isNull);
     });
 
+    test('each kind of device names itself apart: the TV is not a PC, though it has the desktop layout', () {
+      String name({bool tv = false, bool desktop = false}) => SubsonicClient.clientNameFor(tv: tv, desktop: desktop);
+      expect(name(tv: true, desktop: true), SubsonicClient.tvClientName);
+      expect(name(desktop: true), SubsonicClient.desktopClientName);
+      expect(name(), 'sonar', reason: 'the phone keeps the name older queues were saved under');
+    });
+
     test('names the device that left it', () {
       expect(deviceName('sonar'), 'your phone');
       expect(deviceName(SubsonicClient.desktopClientName), 'your PC');
+      expect(deviceName(SubsonicClient.tvClientName), 'your TV');
       expect(deviceName('NavidromeUI'), 'NavidromeUI');
       expect(deviceName(null), 'another device');
     });

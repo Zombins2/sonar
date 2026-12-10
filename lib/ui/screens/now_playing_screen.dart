@@ -655,7 +655,11 @@ class _TopBar extends ConsumerWidget {
       TvRow.top,
       Row(
         children: [
-          IconButton(icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32), onPressed: () => context.pop()),
+          IconButton(
+            tooltip: 'Close',
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
+            onPressed: () => context.pop(),
+          ),
           if (isWideLayout(context)) SizedBox(width: 48.0 * (rightButtons - 1)),
           Expanded(
             child: Tappable(
@@ -685,6 +689,7 @@ class _TopBar extends ConsumerWidget {
           ),
           if (isWideLayout(context)) ...[const DeviceButton(), const _SleepButton()],
           IconButton(
+            tooltip: 'More',
             icon: const Icon(Icons.more_vert_rounded),
             onPressed: song == null ? null : () => showSongMenu(context, song),
           ),
@@ -758,7 +763,7 @@ class _FavoriteButton extends ConsumerWidget {
     final starred = ref.watch(starredProvider).valueOrNull?.contains(songId) ?? false;
     return IconButton(
       iconSize: 28,
-      tooltip: starred ? 'Remove from favourites' : 'Add to favourites',
+      tooltip: starred ? 'Remove from favorites' : 'Add to favorites',
       icon: AnimatedSwitcher(
         duration: SonarMotion.fast,
         transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
@@ -908,7 +913,12 @@ class _Controls extends ConsumerWidget {
             icon: Icon(Icons.shuffle_rounded, color: toggle(shuffled)),
             onPressed: handler.toggleShuffle,
           ),
-          IconButton(iconSize: 40, icon: const Icon(Icons.skip_previous_rounded), onPressed: handler.skipToPrevious),
+          IconButton(
+            tooltip: 'Previous',
+            iconSize: 40,
+            icon: const Icon(Icons.skip_previous_rounded),
+            onPressed: handler.skipToPrevious,
+          ),
           SizedBox.square(
             dimension: 72,
             child: Stack(
@@ -931,7 +941,12 @@ class _Controls extends ConsumerWidget {
               ],
             ),
           ),
-          IconButton(iconSize: 40, icon: const Icon(Icons.skip_next_rounded), onPressed: handler.skipToNext),
+          IconButton(
+            tooltip: 'Next',
+            iconSize: 40,
+            icon: const Icon(Icons.skip_next_rounded),
+            onPressed: handler.skipToNext,
+          ),
           IconButton(
             tooltip: switch (loop) {
               LoopMode.off => 'Repeat off',
@@ -1016,7 +1031,7 @@ class _SleepButtonState extends ConsumerState<_SleepButton> {
         if (timer == null) {
           label = null;
         } else if (timer.endOfTrack) {
-          label = 'End of track';
+          label = 'End of song';
         } else {
           final left = timer.endsAt!.difference(DateTime.now());
           label = formatDuration(left.isNegative ? Duration.zero : left);
@@ -1066,8 +1081,8 @@ Future<void> _showSleepSheet(BuildContext context, SonarAudioHandler handler) =>
             option('1 hour', const Duration(hours: 1)),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              title: const Text('End of current track'),
-              onTap: () => pick(handler.sleepAtEndOfTrack, 'Stopping after this track'),
+              title: const Text('End of this song'),
+              onTap: () => pick(handler.sleepAtEndOfTrack, 'Stopping after this song'),
             ),
             if (handler.sleep.value != null)
               ListTile(

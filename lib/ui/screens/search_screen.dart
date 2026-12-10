@@ -133,12 +133,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 cursorColor: Colors.black,
                 decoration: InputDecoration(
                   fillColor: Colors.white,
-                  hintText: 'Artists, albums, songs',
+                  hintText: 'Artists, albums or songs',
                   hintStyle: const TextStyle(color: Color(0xFF555555)),
                   prefixIcon: const Icon(Icons.search_rounded, color: Colors.black87),
                   suffixIcon: _controller.text.isEmpty
                       ? null
                       : IconButton(
+                          tooltip: 'Clear',
                           icon: const Icon(Icons.close_rounded, color: Colors.black87),
                           onPressed: () {
                             _controller.clear();
@@ -222,7 +223,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: SonarSpacing.gutter),
                   leading: const Icon(Icons.travel_explore_rounded),
                   title: Text('Not what you wanted? Get "$_query"'),
-                  subtitle: const Text('Find it on MusicBrainz and download it'),
+                  subtitle: const Text('Find it and download it'),
                   onTap: () => context.openGetMusic(query: _query),
                 ),
               ),

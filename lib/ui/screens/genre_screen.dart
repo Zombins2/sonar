@@ -170,7 +170,7 @@ class _GenreScreenState extends ConsumerState<GenreScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                count == null ? '' : '$count ${count == 1 ? 'album' : 'albums'}',
+                                count == null ? '' : countOf(count, 'album'),
                                 style: text.bodyMedium?.copyWith(color: const Color(0xCCFFFFFF)),
                               ),
                             ),

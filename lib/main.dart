@@ -33,7 +33,7 @@ Future<void> main() async {
   );
 
   // The server's saved queue then says which device left it.
-  if (isDesktopPlatform) SubsonicClient.clientName = SubsonicClient.desktopClientName;
+  SubsonicClient.clientName = SubsonicClient.clientNameFor(tv: onTv, desktop: isDesktopPlatform);
 
   final db = AppDatabase();
   final handler = await AudioService.init(

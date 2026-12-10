@@ -429,7 +429,7 @@ class _NowPlayingInfo extends ConsumerWidget {
           ),
         ),
         IconButton(
-          tooltip: starred ? 'Remove from favorites' : 'Favorite',
+          tooltip: starred ? 'Remove from favorites' : 'Add to favorites',
           icon: Icon(
             starred ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             color: starred ? SonarColors.accentDefault : SonarColors.textSecondary,

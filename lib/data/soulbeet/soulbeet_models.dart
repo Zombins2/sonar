@@ -184,10 +184,6 @@ class SbAlbum {
 
   /// This album as searched for under [name] instead of its artist.
   SbAlbum searchedAs(String name) => name == artist ? this : SbAlbum.fromJson({...raw, 'artist': name});
-
-  /// The release's front cover on the Cover Art Archive.
-  Uri? coverUrl({int size = 250}) =>
-      mbid == null ? null : Uri.parse('https://coverartarchive.org/release/$mbid/front-$size');
 }
 
 /// A song on MusicBrainz, from a track search or an album's track list.

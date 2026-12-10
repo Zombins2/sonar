@@ -1,10 +1,17 @@
 # Sonar Connect: see and control playback across your devices
 
+Status: built (steps 1 to 5). The server installer (`server/`) now runs the
+relay as the `sonar-connect` service instead of the hand-run container in
+step 5. The same relay has since taken on Get music's rescans, Discover's
+keep / remove and loops, and a Samsung TV joins as a third kind of device
+("TV"), reaching the relay over the home network on port 4534
+([TV_PLAN.md](TV_PLAN.md)).
+
 Asked for 2026-11-09: "have them share what they are playing per account, so if
 I'm listening on PC allow me to skip or edit my queue from phone, or choose to
 change the device playing".
 
-Decided with the owner: a small sync service runs in Docker beside Navidrome,
+Decided with the maintainer: a small sync service runs in Docker beside Navidrome,
 reached through the existing Tailscale address (tailnet only) at
 `/sonar-connect`. Each account only sees its own devices.
 
@@ -86,7 +93,7 @@ reached through the existing Tailscale address (tailnet only) at
 4. Transfer both ways, tests.
 5. Deploy: build the image (asks before the python:3.12-alpine pull), run it
    with `--restart unless-stopped`, add the `/sonar-connect` path to Tailscale
-   serve. Real PC app + phone APK; owner tries PC <-> phone.
+   serve. Real PC app + phone APK; the maintainer tries PC <-> phone.
 
 ## Not in this
 

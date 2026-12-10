@@ -1,7 +1,8 @@
-/// Lyric scenes: moving backgrounds in the cover's colours, drawn live
-/// (docs/VISUALS_PLAN.md). Plain Canvas drawing, not fragment shaders:
-/// Samsung TVs draw nothing for a shader (checked on the TV), and these run
-/// at 60 fps there.
+// Lyric scenes: moving backgrounds in the cover's colors, drawn live
+// (docs/VISUALS_PLAN.md). Plain Canvas drawing, not fragment shaders:
+// Samsung TVs draw nothing for a shader (checked on the TV), and these run
+// at 60 fps there.
+
 enum SceneStyle {
   lavaLamp('Lava lamp'),
   aurora('Aurora'),

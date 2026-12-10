@@ -251,8 +251,10 @@ void main() {
     await waitFor(() => ids().join() == 't1extrat4t2');
     await remote.skipToQueueItem(2);
     await waitFor(() => pc.handler.currentSong?.id == 't4');
-    await remote.playSongs([testSong('n1'), testSong('n2')], index: 1);
+    // Carrying on from a song part-way through (the handoff banner) starts there.
+    await remote.playSongs([testSong('n1'), testSong('n2')], index: 1, position: const Duration(seconds: 12));
     await waitFor(() => pc.handler.currentSong?.id == 'n2');
+    await waitFor(() => pc.handler.position >= const Duration(seconds: 12), timeout: const Duration(seconds: 3));
 
     // And the phone's view of it keeps up.
     final items = await remote.queue.firstWhere((q) => q.length == 2);

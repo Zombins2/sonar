@@ -97,7 +97,7 @@ services:
       # slskd's API, for Soulbeet on the Docker network.
       FIREWALL_INPUT_PORTS: "5030"
       # gluetun's own API: only port-sync uses it, from inside.
-      HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE: '{"auth":"apikey","apikey":"${GLUETUN_API_KEY:-}"}'
+      HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE: '{"auth":"apikey","apikey":"${GLUETUN_API_KEY:?run the installer, or set GLUETUN_API_KEY in .env}"}'
     ports:
       - "127.0.0.1:${SLSKD_PORT:-5030}:5030" # slskd's web page, this computer only
 
@@ -133,7 +133,7 @@ services:
     network_mode: "service:gluetun"
     depends_on: [gluetun]
     environment:
-      GLUETUN_API_KEY: ${GLUETUN_API_KEY:-}
+      GLUETUN_API_KEY: ${GLUETUN_API_KEY:?run the installer, or set GLUETUN_API_KEY in .env}
       SLSKD_API_KEY: ${SLSKD_API_KEY:-}
 
   soulbeet:

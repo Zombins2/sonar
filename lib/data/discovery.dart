@@ -4,6 +4,7 @@
 
 import 'dart:math';
 
+import 'names.dart';
 import 'subsonic/models.dart';
 import 'subsonic/subsonic_client.dart';
 
@@ -77,7 +78,7 @@ class MixSeed {
 }
 
 /// The most played artists, by summing album play counts.
-List<MixSeed> topArtists(List<Album> albums, {int max = 4}) {
+List<MixSeed> topArtists(List<Album> albums, {int max = 12}) {
   final plays = <String, int>{};
   final seeds = <String, MixSeed>{};
   for (final a in albums) {
@@ -91,29 +92,59 @@ List<MixSeed> topArtists(List<Album> albums, {int max = 4}) {
   return [for (final id in ids.take(max)) seeds[id]!];
 }
 
-/// Same input, same order: a mix keeps its shape through the day and changes overnight.
-Random dailyRandom(String key, [DateTime? now]) {
+/// Same key, day and [round], same order: a mix keeps its shape until the
+/// round changes (the app opening, a pull to refresh) or the day does.
+Random mixRandom(String key, {DateTime? now, int round = 0}) {
   final d = now ?? DateTime.now();
-  var h = d.year * 10000 + d.month * 100 + d.day;
+  var h = (d.year * 10000 + d.month * 100 + d.day) ^ (round * 7919);
   for (final c in key.codeUnits) {
     h = (h * 31 + c) & 0x3fffffff;
   }
   return Random(h);
 }
 
-/// A day's mix around one artist: a third their own top songs, the rest
-/// similar artists, shuffled.
-Future<List<Song>> artistMix(SubsonicClient client, MixSeed seed, {int size = 30, DateTime? now}) async {
-  final random = dailyRandom(seed.artistId, now);
+/// The artists a round's "Made for you" mixes are around: [count] of the
+/// most played ([top]), a different pick each round.
+List<MixSeed> pickMixes(List<MixSeed> top, Random random, {int count = 6}) =>
+    (List.of(top)..shuffle(random)).take(count).toList();
+
+/// A mix around one artist: a third their own top songs, the rest similar
+/// artists, shuffled. Up to a fifth comes from [discover] (songs Discover
+/// downloaded to try): those the server finds similar, and those by artists
+/// in [related] (plain names, see [plainName]) — the ones Discover picks
+/// for listeners of this artist.
+Future<List<Song>> artistMix(
+  SubsonicClient client,
+  MixSeed seed, {
+  int size = 30,
+  DateTime? now,
+  int round = 0,
+  List<Song> discover = const [],
+  Set<String> related = const {},
+}) async {
+  final random = mixRandom(seed.artistId, now: now, round: round);
+  final tried = {for (final s in discover) s.id};
   final (top, similar) = await (
     client.getTopSongs(seed.artist, count: 20),
-    client.getSimilarSongs2(seed.artistId, count: 60),
+    client.getSimilarSongs2(seed.artistId, count: 100, withHidden: tried.isNotEmpty),
   ).wait;
+  bool notSeed(Song s) => s.artistId != seed.artistId && plainName(s.artist) != plainName(seed.artist);
   final own = (List.of(top)..shuffle(random)).take(size ~/ 3).toList();
-  final others = uniqueSongs(similar, exclude: own.map((s) => s.id)).where((s) => s.artistId != seed.artistId).toList()
-    ..shuffle(random);
-  final songs = uniqueSongs(interleave(own, others)).take(size).toList();
-  return spreadArtists(songs);
+  final fresh =
+      uniqueSongs([
+          ...similar.where((s) => tried.contains(s.id)),
+          ...discover.where((s) => related.contains(plainName(s.artist))),
+        ]).where(notSeed).toList()
+        ..shuffle(random);
+  final picks = fresh.take(size ~/ 5).toList();
+  final others =
+      uniqueSongs(
+          similar.where((s) => !tried.contains(s.id)),
+          exclude: own.map((s) => s.id),
+        ).where(notSeed).toList()
+        ..shuffle(random);
+  final rest = [...others.take(size - own.length - picks.length), ...picks]..shuffle(random);
+  return spreadArtists(uniqueSongs(interleave(own, rest)).take(size).toList());
 }
 
 String mixTitle(MixSeed seed) => '${seed.artist} Mix';

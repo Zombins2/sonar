@@ -1,5 +1,6 @@
-/// Loops: short videos the owner adds on Sonar Connect, played behind Now
-/// Playing (docs/VISUALS_PLAN.md; server/sonar_connect/visuals.py).
+// Loops: short videos added on Sonar Connect, played behind Now Playing
+// (docs/VISUALS_PLAN.md; server/sonar_connect/visuals.py).
+
 enum LoopKind {
   song('This song'),
   album('This album'),

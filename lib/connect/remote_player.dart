@@ -165,7 +165,13 @@ class RemotePlayer implements PlayerControls {
       list = list.sublist(start, start + connectTransferMax);
       at -= start;
     }
-    return _send('playSongs', {'songs': _songs(list), 'index': at, 'shuffle': shuffle, 'source': source?.toJson()});
+    return _send('playSongs', {
+      'songs': _songs(list),
+      'index': at,
+      'shuffle': shuffle,
+      'source': source?.toJson(),
+      'positionMs': position.inMilliseconds,
+    });
   }
 
   @override

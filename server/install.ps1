@@ -44,7 +44,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
-$parts = @('docker-compose.yml', 'setup', 'sonar_connect', 'port-sync', 'beets', 'navidrome')
+# Sonar Connect: only what its Dockerfile copies, not its tests.
+$parts = @('docker-compose.yml', 'setup', 'port-sync', 'beets', 'navidrome',
+  'sonar_connect/Dockerfile', 'sonar_connect/relay.py', 'sonar_connect/discover.py', 'sonar_connect/visuals.py')
 
 # ---- Small helpers -----------------------------------------------------------
 
@@ -193,7 +195,13 @@ if ([IO.Path]::GetFullPath($here) -ne $InstallDir) {
   foreach ($p in $parts) {
     $src = Join-Path $here $p
     if (-not (Test-Path $src)) { Fail "$src is missing: run install.ps1 from Sonar's server folder." }
-    Copy-Item -Recurse -Force $src $InstallDir
+    $dest = $InstallDir
+    $sub = Split-Path $p -Parent
+    if ($sub) {
+      $dest = Join-Path $InstallDir $sub
+      New-Item -ItemType Directory -Force -Path $dest | Out-Null
+    }
+    Copy-Item -Recurse -Force $src $dest
   }
 }
 

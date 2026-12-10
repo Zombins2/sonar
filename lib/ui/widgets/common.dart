@@ -421,8 +421,26 @@ class SkeletonRows extends StatelessWidget {
   }
 }
 
-void showSnack(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 2)));
+/// "1 song", "3 songs": [n] and [one], made plural ([many], else an s)
+/// unless there's one.
+String countOf(int n, String one, [String? many]) => '$n ${n == 1 ? one : many ?? '${one}s'}';
+
+/// A size for people: "512 KB", "3.4 MB", "1.25 GB". The space before the
+/// unit doesn't break, so a unit never wraps onto a line of its own.
+String formatBytes(int b) {
+  const nbsp = '\u00A0';
+  if (b < 1024) return '$b${nbsp}B';
+  if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(0)}${nbsp}KB';
+  if (b < 1024 * 1024 * 1024) return '${(b / 1024 / 1024).toStringAsFixed(1)}${nbsp}MB';
+  return '${(b / 1024 / 1024 / 1024).toStringAsFixed(2)}${nbsp}GB';
 }
+
+void showSnack(BuildContext context, String message) => snackOn(ScaffoldMessenger.of(context), message);
+
+/// A short message in place of the one showing. Takes the messenger rather
+/// than a context, so it can be looked up before an await and still be used
+/// after the page or sheet that asked has closed.
+void snackOn(ScaffoldMessengerState messenger, String message, {Duration duration = const Duration(seconds: 2)}) =>
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), duration: duration));

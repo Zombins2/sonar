@@ -64,8 +64,6 @@ class SoulbeetClient {
   String? _token;
   Future<void>? _loggingIn;
 
-  bool get loggedIn => _token != null;
-
   void close() => _http.close(force: true);
 
   Uri _url(String path) => base.replace(path: path);
@@ -103,23 +101,6 @@ class SoulbeetClient {
   /// each user, so every new login starts with none.
   Future<SbFolder> createFolder({String name = 'Music', String path = '/music'}) async =>
       SbFolder.fromJson(await _map('POST', '/api/folders', {'name': name, 'path': path}));
-
-  Future<List<SbAlbum>> searchAlbums(String query, {String? artist}) async {
-    final r = await _map('POST', '/api/metadata/search/album', {
-      'input': {'query': query, 'artist': _blankToNull(artist), 'provider': 'musicbrainz'},
-    });
-    return [
-      for (final a in _results(r))
-        if (a['kind'] == null || a['kind'] == 'Album') SbAlbum.fromJson(a),
-    ];
-  }
-
-  Future<List<SbTrack>> searchTracks(String query, {String? artist}) async {
-    final r = await _map('POST', '/api/metadata/search/track', {
-      'input': {'query': query, 'artist': _blankToNull(artist), 'provider': 'musicbrainz'},
-    });
-    return [for (final t in _results(r)) SbTrack.fromJson(t)];
-  }
 
   Future<SbAlbumDetail> album(String id) async => SbAlbumDetail.fromJson(
     await _map('POST', '/api/metadata/album', {
@@ -241,10 +222,6 @@ class SoulbeetClient {
   }
 
   // ---- Plumbing --------------------------------------------------------------------
-
-  static String? _blankToNull(String? s) => s == null || s.trim().isEmpty ? null : s.trim();
-
-  static List<SbJson> _results(SbJson r) => (r['results'] as List<Object?>? ?? const []).whereType<SbJson>().toList();
 
   void _forget() {
     if (_token == null) return;

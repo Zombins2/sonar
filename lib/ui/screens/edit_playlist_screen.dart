@@ -88,7 +88,6 @@ class _EditPlaylistScreenState extends ConsumerState<EditPlaylistScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        backgroundColor: SonarColors.surfaceElevated,
         title: const Text('Delete playlist?'),
         content: Text('"${widget.playlist.name}" will be deleted from your server.'),
         actions: [
@@ -149,7 +148,7 @@ class _EditPlaylistScreenState extends ConsumerState<EditPlaylistScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(SonarSpacing.gutter, 0, SonarSpacing.gutter, 8),
-              child: Text('${_songs.length} songs · drag to reorder', style: Theme.of(context).textTheme.bodySmall),
+              child: Text('${countOf(_songs.length, 'song')} · drag to reorder', style: Theme.of(context).textTheme.bodySmall),
             ),
           ),
           SliverReorderableList(

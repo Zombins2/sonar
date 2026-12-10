@@ -32,11 +32,8 @@ musicbrainz:
       media,
       year
     ]
-# Wire the replaygain plugin to the ffmpeg backend. Dormant on light / medium
-# tiers (the plugin is not enabled in `plugins:` there). Load-bearing on full,
-# where it avoids beets' gstreamer default which requires PyGObject and is not
-# available on distroless. Plan 16-03 ships the static ffmpeg binary that
-# satisfies this backend at runtime.
+# ReplayGain through ffmpeg, which Soulbeet's `full` image ships. beets'
+# default backend (gstreamer) isn't available in that image.
 replaygain:
   backend: ffmpeg
   overwrite: yes

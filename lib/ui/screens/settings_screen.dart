@@ -26,21 +26,13 @@ final cacheSizeProvider = FutureProvider.autoDispose<int>((ref) async {
   for (final key in [DefaultCacheManager.key, 'sonarCovers']) {
     final dir = Directory(p.join(tmp, key));
     if (!await dir.exists()) continue;
-    await for (final f in dir.list(recursive: true, followLinks: false)) {
-      if (f is File) bytes += await f.length();
+    await for (final f in dir.list(recursive: true, followLinks: false).handleError((Object _) {})) {
+      // The image cache tidies itself while this counts: skip what's gone.
+      if (f is File) bytes += await f.length().catchError((Object _) => 0);
     }
   }
   return bytes;
 });
-
-final _downloadSizeProvider = FutureProvider.autoDispose<int>((ref) => ref.watch(downloadManagerProvider).totalBytes());
-
-String formatBytes(int b) {
-  if (b < 1024) return '$b B';
-  if (b < 1024 * 1024) return '${(b / 1024).toStringAsFixed(0)} KB';
-  if (b < 1024 * 1024 * 1024) return '${(b / 1024 / 1024).toStringAsFixed(1)} MB';
-  return '${(b / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
-}
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -91,7 +83,6 @@ class SettingsScreen extends ConsumerWidget {
           final ok = await showDialog<bool>(
             context: context,
             builder: (d) => AlertDialog(
-              backgroundColor: SonarColors.surfaceElevated,
               title: const Text('Log out?'),
               content: const Text('This stops playback and clears the queue and cached library data.'),
               actions: [
@@ -114,7 +105,7 @@ class SettingsScreen extends ConsumerWidget {
       if (!isDesktopPlatform)
         _QualityTile(
           icon: Icons.signal_cellular_alt_rounded,
-          title: 'Cellular',
+          title: 'Mobile data',
           value: stream.cellular,
           onChanged: (v) => ref.read(settingsProvider.notifier).set(cellular: v),
         ),
@@ -207,7 +198,7 @@ class SettingsScreen extends ConsumerWidget {
           leading: const Icon(Icons.download_for_offline_outlined),
           title: const Text('Storage used'),
           subtitle: Text(
-            '${ref.watch(_downloadSizeProvider).when(data: formatBytes, loading: () => 'Calculating…', error: (_, _) => 'Unknown')}'
+            '${ref.watch(downloadBytesProvider).when(data: formatBytes, loading: () => 'Calculating…', error: (_, _) => 'Unknown')}'
             ' · app storage',
           ),
           trailing: TextButton(
@@ -217,7 +208,6 @@ class SettingsScreen extends ConsumerWidget {
                     final ok = await showDialog<bool>(
                       context: context,
                       builder: (d) => AlertDialog(
-                        backgroundColor: SonarColors.surfaceElevated,
                         title: const Text('Remove all downloads?'),
                         content: const Text('Downloaded music will be deleted from this phone.'),
                         actions: [
@@ -421,7 +411,7 @@ class _SceneTile extends ConsumerWidget {
   const _SceneTile();
 
   static String label(String setting) => switch (setting) {
-    sceneOff => "Off: the cover's colours glow softly",
+    sceneOff => "Off: the cover's colors glow softly",
     sceneAuto => 'Changes with each song',
     _ => SceneStyle.values.where((s) => s.name == setting).firstOrNull?.label ?? 'Off',
   };
@@ -434,6 +424,8 @@ class _SceneTile extends ConsumerWidget {
       leading: const Icon(Icons.blur_on_rounded),
       title: const Text('Moving background'),
       subtitle: Text(label(setting)),
+      // Opens a list of styles: shown like the other rows that open a choice.
+      trailing: const Icon(Icons.arrow_drop_down_rounded, color: SonarColors.textSecondary),
       onTap: () => showModalBottomSheet<void>(
         context: context,
         builder: (sheet) => SafeArea(

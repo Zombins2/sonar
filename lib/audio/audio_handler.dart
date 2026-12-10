@@ -1081,6 +1081,9 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
   Future<bool> _load(Map<Object?, Object?> saved, {required bool play}) async {
     final songs = jsonList(saved['songs']).map(Song.fromJson).toList();
     if (songs.isEmpty) return false;
+    // Set before loading (the player's events read them), and put back if
+    // it fails, so the queue shown stays the one still playing.
+    final before = (_songs, _queued, _unshuffled, _source, _player.loopMode);
     final unshuffled = saved['unshuffled'];
     _unshuffled = unshuffled is List ? jsonList(unshuffled).map(Song.fromJson).toList() : null;
     _songs = songs;
@@ -1101,9 +1104,14 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
       // Until it loads, the player would report the first song as current.
       _restoredIndex = index;
       _restoredPosition = position;
-    } on PlayerInterruptedException {
-      return false;
     } catch (_) {
+      // Not loaded (no stream address, or interrupted): carry on as before.
+      _songs = before.$1;
+      _queued = before.$2;
+      _unshuffled = before.$3;
+      _setSource(before.$4);
+      unawaited(_player.setLoopMode(before.$5).catchError((Object _) {}));
+      _publishMediaItem(); // The attempt's events named a song from the new queue.
       return false;
     }
     queue.add(_queueItems());

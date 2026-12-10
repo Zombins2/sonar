@@ -17,13 +17,10 @@ import '../data/subsonic/models.dart';
 import '../data/subsonic/subsonic_client.dart';
 import 'providers.dart';
 
-/// Get music: Soulbeet beside Navidrome (docs/SOULBEET_PLAN.md).
+// Get music: Soulbeet beside Navidrome (docs/SOULBEET_PLAN.md).
 
 /// Off in tests and screenshot renders unless a test turns it on.
 final soulbeetEnabledProvider = Provider<bool>((_) => true);
-
-/// Overrides where Soulbeet is (tests); null means beside Navidrome.
-final soulbeetBaseOverrideProvider = Provider<Uri?>((_) => null);
 
 final soulbeetClientProvider = Provider<SoulbeetClient?>((ref) {
   if (!ref.watch(soulbeetEnabledProvider)) return null;
@@ -31,7 +28,7 @@ final soulbeetClientProvider = Provider<SoulbeetClient?>((ref) {
   if (creds == null) return null;
   final store = ref.read(credentialsStoreProvider);
   final client = SoulbeetClient(
-    base: ref.watch(soulbeetBaseOverrideProvider) ?? soulbeetBaseFor(creds.baseUrl),
+    base: soulbeetBaseFor(creds.baseUrl),
     username: creds.username,
     password: creds.password,
     savedToken: store.soulbeetToken,
@@ -127,7 +124,7 @@ final getMusicSuggestionsProvider = StreamProvider<MusicSuggestions>((ref) async
     yield const MusicSuggestions([], done: true);
     return;
   }
-  final played = await _playedArtists(ref, client, await ref.watch(mixSeedsProvider.future));
+  final played = await _playedArtists(ref, client, await ref.watch(topArtistsProvider.future));
   final owned = [for (final a in await client.getArtists()) a.name];
   yield* suggestMusic(ref.watch(deezerClientProvider), played: played, owned: owned);
 });
@@ -209,7 +206,7 @@ final discoverProvider = ChangeNotifierProvider<Discover?>((ref) {
     musicBrainz: ref.read(musicBrainzClientProvider),
     played: () async {
       final client = ref.read(clientProvider)!;
-      return _playedArtists(ref, client, await ref.read(mixSeedsProvider.future));
+      return _playedArtists(ref, client, await ref.read(topArtistsProvider.future));
     },
     read: () => db.getJson('discover_state'),
     write: (state) => db.setJson('discover_state', state),
@@ -232,7 +229,7 @@ final discoverProvider = ChangeNotifierProvider<Discover?>((ref) {
 
   connect.status.addListener(online);
   online();
-  final timer = Timer.periodic(discoverEvery, (_) => unawaited(discover.topUp()));
+  final timer = Timer.periodic(discoverEvery, (_) => unawaited(discover.topUp().catchError((Object _) {})));
   ref.onDispose(() {
     timer.cancel();
     connect.status.removeListener(online);

@@ -187,6 +187,15 @@ void main() {
     expect([for (final r in s.rows) '${r.because}: ${artistsIn(r).join(', ')}'], ['Zed: Ann, Bob', 'Yan: Cat']);
   });
 
+  test("a mix's related artists: Deezer's for that artist by exact name, as plain names", () async {
+    expect(await relatedNames(dz, 'Kirk Franklin'), containsAll(['fredhammond', 'marvinsapp', 'jonathanmcreynolds']));
+    deezer.queued['/search/artist'] = [
+      _artists([(1, 'Zedd')]),
+    ];
+    expect(await relatedNames(dz, 'Zed'), isEmpty);
+    expect(relatedAsked(), 1, reason: 'none asked for the wrong Zed');
+  });
+
   test("a played artist Deezer doesn't have by that name gets no row, and the next still does", () async {
     deezer.queued['/search/artist'] = [
       _artists([(1, 'Zedd')]),
@@ -250,7 +259,7 @@ void main() {
           soulbeetClientProvider.overrideWithValue(
             soulbeet ? SoulbeetClient(base: Uri.parse('http://127.0.0.1:9'), username: 'u', password: 'p') : null,
           ),
-          mixSeedsProvider.overrideWith((_) async => top),
+          topArtistsProvider.overrideWith((_) async => top),
           deezerClientProvider.overrideWithValue(dz),
         ],
       );

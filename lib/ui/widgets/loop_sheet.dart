@@ -9,6 +9,7 @@ import '../../connect/loops.dart';
 import '../../core/theme.dart';
 import '../../data/subsonic/models.dart';
 import '../../state/providers.dart';
+import 'common.dart';
 
 /// Picks a video or GIF on this device; tests swap in their own.
 Future<File?> Function() pickLoopFile = () async {
@@ -27,9 +28,8 @@ Future<void> showLoopSheet(BuildContext context, Song song) {
   // Outlives the sheet: the upload carries on after it closes.
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
-  void snack(String m, {Duration duration = const Duration(seconds: 3)}) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m), duration: duration));
+  void snack(String m, {Duration duration = const Duration(seconds: 3)}) =>
+      snackOn(messenger, m, duration: duration);
 
   Future<void> add(LoopKind kind, String target) async {
     final file = await pickLoopFile();

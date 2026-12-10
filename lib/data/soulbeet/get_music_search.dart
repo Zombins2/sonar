@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import '../deezer/deezer_client.dart';
 import '../musicbrainz/musicbrainz_client.dart';
+import '../names.dart';
 import 'soulbeet_models.dart';
 
 /// The search is an artist's name: their card, at the top.
@@ -140,7 +141,7 @@ class GetMusicResults {
   /// ([TopArtist], weighed by their most listened album); else the most
   /// listened of all. Null when nothing was found.
   Object? get topResult {
-    final want = _plain(query);
+    final want = plainName(query);
     final found = <Object>[...albums, ...songs];
     final fits = [
       for (final x in found)
@@ -179,7 +180,7 @@ class GetMusicResults {
   static bool fitsArtistAndTitle(Object found, String searched, {Map<String, Set<String>> aliases = const {}}) {
     final (title, by) = found is SbAlbum ? (found.title, found.artist) : ((found as SbTrack).title, found.artist);
     final words = _words(searched);
-    final artist = _plain(by);
+    final artist = plainName(by);
     if (artist.isEmpty) return false;
     bool names(Iterable<String> typed) =>
         namesArtist(typed.join(), artist) || (aliases[typed.join()]?.contains(artist) ?? false);
@@ -239,16 +240,15 @@ class GetMusicResults {
         ? x.plays
         : [
             for (final s in found.whereType<SbTrack>())
-              if (_plain(s.artist) == _plain((x as SbAlbum).artist)) s.plays,
+              if (plainName(s.artist) == plainName((x as SbAlbum).artist)) s.plays,
           ].fold(0, math.max);
     return found.reduce((a, b) => plays(b) > plays(a) ? b : a);
   }
 
-  static String _plain(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 
   static bool _isNamed(Object x, String want) {
     final (title, by) = x is SbAlbum ? (x.title, x.artist) : ((x as SbTrack).title, x.artist);
-    final t = _plain(title.replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), '')), a = _plain(by);
+    final t = plainName(title.replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), '')), a = plainName(by);
     return t.isNotEmpty && (t == want || '$a$t' == want || '$t$a' == want);
   }
 
@@ -363,10 +363,10 @@ Stream<GetMusicResults> searchDeezer(
     // After their albums: the same reply, kept.
     final latest = await dz.latestBy(artist, now: now).then((a) => a, onError: (_) => null);
     if (cancel?.cancelled ?? false) return;
-    final want = GetMusicResults._plain(query);
+    final want = plainName(query);
     final named = [
       for (final a in albums)
-        if (GetMusicResults._plain(a.title) == want) a,
+        if (plainName(a.title) == want) a,
     ];
     r = GetMusicResults(
       query: query,
@@ -419,7 +419,7 @@ Future<Map<String, Set<String>>> deezerAliases(DeezerClient dz, String words, Li
       continue;
     }
     final aliases = {
-      name.join(): {for (final s in songs.take(5)) GetMusicResults._plain(s.artist)},
+      name.join(): {for (final s in songs.take(5)) plainName(s.artist)},
     };
     if (found.any((x) => GetMusicResults.fitsArtistAndTitle(x, words, aliases: aliases))) return aliases;
   }
@@ -432,14 +432,14 @@ Future<Map<String, Set<String>>> deezerAliases(DeezerClient dz, String words, Li
 /// "BULLY". One slip is allowed ("kayne" is Kanye West, whose songs Deezer
 /// finds for it).
 DeezerArtist? deezerArtistFor(String words, List<DeezerArtist> artists, List<SbTrack> songs) {
-  final want = GetMusicResults._plain(words);
+  final want = plainName(words);
   if (want.isEmpty) return null;
   final fits = [
     for (final a in artists)
-      if (GetMusicResults.namesArtist(want, GetMusicResults._plain(a.name))) a,
+      if (GetMusicResults.namesArtist(want, plainName(a.name))) a,
   ]..sort((a, b) => b.fans.compareTo(a.fans));
-  final theirs = {for (final s in songs.take(3)) GetMusicResults._plain(s.artist)};
-  return fits.where((a) => theirs.contains(GetMusicResults._plain(a.name))).firstOrNull;
+  final theirs = {for (final s in songs.take(3)) plainName(s.artist)};
+  return fits.where((a) => theirs.contains(plainName(a.name))).firstOrNull;
 }
 
 /// Searches MusicBrainz for [raw] ("Album", "Song", "Artist", or "Artist -

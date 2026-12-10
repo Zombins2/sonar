@@ -9,7 +9,6 @@ import '../../state/soulbeet_providers.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/now_playing_bars.dart';
-import 'settings_screen.dart' show formatBytes;
 
 /// Buttons as wide as their label (the theme makes them full width).
 const _inline = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48)));
@@ -20,14 +19,14 @@ const discoverUndoFor = Duration(seconds: 5);
 /// "12 songs · 410 MB of 2 GB": how full Discover is.
 String discoverFullness(Discover d) {
   final s = d.settings;
-  final count = d.songs.length == 1 ? '1 song' : '${d.songs.length} songs';
+  final count = countOf(d.songs.length, 'song');
   return '$count of ${s.maxSongs} · ${formatBytes(d.bytes)} of ${s.maxGb} GB';
 }
 
 /// What Discover is doing, or why it isn't adding songs.
 String? discoverDoing(Discover d) {
   if (d.toppingUp) return 'Finding new songs…';
-  if (d.downloading > 0) return d.downloading == 1 ? '1 song downloading' : '${d.downloading} songs downloading';
+  if (d.downloading > 0) return '${countOf(d.downloading, 'song')} downloading';
   return switch (d.note) {
     DiscoverNote.full =>
       d.settings.makeRoom

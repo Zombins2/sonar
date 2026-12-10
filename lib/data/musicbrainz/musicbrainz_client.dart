@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 
 import '../deezer/deezer_client.dart';
+import '../names.dart';
 import '../soulbeet/soulbeet_models.dart';
 
 /// MusicBrainz didn't answer, or kept saying it was busy.
@@ -171,11 +172,11 @@ class MusicBrainzClient {
   /// limit rebelution"). A free-text search matches any word, so another
   /// artist's song of the same name scores well too: those are noise.
   static bool _bothTyped(Map<String, Object?> found, String words) {
-    final typed = _plain(words);
-    final title = _plain('${found['title'] ?? ''}');
+    final typed = plainName(words);
+    final title = plainName('${found['title'] ?? ''}');
     for (final c in _list(found['artist-credit'])) {
       for (final name in [c['name'], (c['artist'] as Map?)?['name']].whereType<String>()) {
-        final artist = _plain(name);
+        final artist = plainName(name);
         final at = artist.isEmpty ? -1 : typed.indexOf(artist);
         if (at >= 0 && title.contains(typed.replaceRange(at, at + artist.length, ''))) return true;
       }
@@ -381,17 +382,17 @@ class MusicBrainzClient {
   /// Artists whose name, or another name they go by, is [name], ignoring
   /// case, spaces and punctuation ("jpeg mafia" is JPEGMAFIA). At most two.
   Future<List<MbArtist>> findArtists(String name, {MbTurn turn = MbTurn.now, MbCancel? cancel}) async {
-    final want = _plain(name);
+    final want = plainName(name);
     if (want.isEmpty) return const [];
     final reply = await _search('artist', _escape(name), 5, turn, cancel);
     final found = <MbArtist>[];
     for (final a in _list(reply['artists'])) {
       final id = a['id'], artistName = a['name'];
       if (id is! String || artistName is! String) continue;
-      if (_plain(artistName) == want) {
+      if (plainName(artistName) == want) {
         found.add(MbArtist(id, artistName));
       } else {
-        final alias = _list(a['aliases']).map((x) => x['name']).whereType<String>().where((n) => _plain(n) == want);
+        final alias = _list(a['aliases']).map((x) => x['name']).whereType<String>().where((n) => plainName(n) == want);
         if (alias.isNotEmpty) found.add(MbArtist(id, artistName, matchedAs: alias.first));
       }
       if (found.length == 2) break;
@@ -430,14 +431,14 @@ class MusicBrainzClient {
       ],
     ];
     MbArtist? fits(({String id, String name, List<String> names}) a, String named) {
-      final want = _plain(named);
-      final as = a.names.where((n) => _plain(n) == want).firstOrNull;
+      final want = plainName(named);
+      final as = a.names.where((n) => plainName(n) == want).firstOrNull;
       return as == null ? null : MbArtist(a.id, a.name, matchedAs: as == a.name ? null : as);
     }
 
     for (final a in artists) {
       for (final (named, title) in cuts) {
-        if (_plain(title).isEmpty || fits(a, named) == null) continue;
+        if (plainName(title).isEmpty || fits(a, named) == null) continue;
         final all = [for (final b in artists) ?fits(b, named)];
         return (artists: all.take(2).toList(), title: title);
       }
@@ -644,7 +645,6 @@ class MusicBrainzClient {
       v is List ? v.whereType<Map<Object?, Object?>>().map((m) => m.cast<String, Object?>()) : const [];
 
   /// The name as letters and digits only, lower case.
-  static String _plain(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 
   /// Words searched exactly as a phrase.
   static String _phrase(String s) => '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';

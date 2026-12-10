@@ -21,10 +21,14 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - name: Sonar Connect relay and Discover tests
+      # Loops are converted with ffmpeg (server/sonar_connect/visuals.py).
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Sonar Connect relay, Discover and loop tests
         working-directory: server/sonar_connect
-        run: python3 -m unittest -v test_relay test_discover
+        run: python3 -m unittest -v test_relay test_discover test_visuals
       - name: Server installer syntax
         run: bash -n server/install.sh && docker compose -f server/docker-compose.yml config --quiet
         env:
           MUSIC_DIR: /tmp
+          GLUETUN_API_KEY: ci

@@ -273,6 +273,8 @@ void main() {
     expect(find.text(SoulbeetDownloads.otherMusicNote), findsOneWidget);
     expect(find.textContaining('beets wasn\'t sure'), findsOneWidget, reason: 'only the other one');
     expect(find.textContaining('Filing it as the release you picked'), findsOneWidget);
+    // Further down the list, past the fold.
+    await tester.scrollUntilVisible(find.textContaining('Transfer rejected'), 300);
     expect(find.textContaining('Transfer rejected'), findsOneWidget);
 
     await tester.tap(find.text('Pick a match').last);
@@ -536,7 +538,7 @@ void main() {
     await tester.tap(find.text('No Sympathy'));
     await h.settle();
     expect(find.text('Download 2 songs'), findsOneWidget);
-    expect(find.textContaining('you already have from this album download again too'), findsOneWidget);
+    expect(find.textContaining('The song you already have from this album downloads again too'), findsOneWidget);
     if (screenshotsEnabled) await h.shot('g13_pick_songs');
     await tester.tap(find.text('No Sympathy'));
     await h.settle();

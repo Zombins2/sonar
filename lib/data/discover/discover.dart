@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../connect/connect_client.dart';
 import '../deezer/deezer_client.dart';
 import '../musicbrainz/musicbrainz_client.dart';
+import '../names.dart';
 import '../soulbeet/get_music_suggestions.dart';
 import '../soulbeet/soulbeet_downloads.dart';
 import '../soulbeet/soulbeet_models.dart';

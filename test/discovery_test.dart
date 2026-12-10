@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -42,9 +43,15 @@ class _Routed implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-(SubsonicClient, _Routed) _client(Map<String, Object?> Function(String endpoint, Map<String, String> q) respond) {
+(SubsonicClient, _Routed) _client(
+  Map<String, Object?> Function(String endpoint, Map<String, String> q) respond, {
+  Set<String>? hidden,
+}) {
   final adapter = _Routed(respond);
-  return (SubsonicClient(testCreds, dio: Dio()..httpClientAdapter = adapter), adapter);
+  return (
+    SubsonicClient(testCreds, scope: LibraryScope(hidden: hidden), dio: Dio()..httpClientAdapter = adapter),
+    adapter,
+  );
 }
 
 Map<String, Object?> _songs(String key, List<Song> songs) => {
@@ -176,13 +183,101 @@ void main() {
       expect(mix.where((s) => s.artistId == 'ar1').length, 10);
     });
 
-    test('same order all day, a new one tomorrow', () async {
+    test('same order through a round, a new one next round or tomorrow', () async {
       final (client, _) = _client(library);
       final morning = await artistMix(client, seed, now: DateTime(2026, 10, 30, 8));
       final evening = await artistMix(client, seed, now: DateTime(2026, 10, 30, 22));
       final tomorrow = await artistMix(client, seed, now: DateTime(2026, 10, 31, 8));
+      final refreshed = await artistMix(client, seed, now: DateTime(2026, 10, 30, 8), round: 1);
       expect(_ids(evening), _ids(morning));
       expect(_ids(tomorrow), isNot(_ids(morning)));
+      expect(_ids(refreshed), isNot(_ids(morning)));
+      expect(_ids(refreshed).toSet(), isNot(_ids(morning).toSet()), reason: 'other songs, not just another order');
+    });
+
+    group('with Discover', () {
+      // Discover's songs: two the server finds like the seed, three by an
+      // artist Deezer pairs with the seed, two by no one related, one by the
+      // seed's own name.
+      final similarTried = [_s('d1', 'Near One'), _s('d2', 'Near Two')];
+      final byRelated = [_s('d3', 'Fern Hill'), _s('d4', 'Fern Hill'), _s('d5', 'Fern Hill')];
+      final unrelated = [_s('d6', 'Far Away'), _s('d7', 'Far Away')];
+      final discover = [...similarTried, ...byRelated, ...unrelated, _s('d8', 'Seed')];
+      final ids = {for (final s in discover) s.id};
+      Map<String, Object?> server(String e, Map<String, String> q) => switch (e) {
+        'getSimilarSongs2' => _songs('similarSongs2', [
+          for (var i = 0; i < 60; i++) _s('o$i', 'Other ${i % 6}', artistId: 'x${i % 6}'),
+          ...similarTried,
+          _s('d8', 'Seed'), // the seed's own name, no id
+        ]),
+        _ => library(e, q),
+      };
+
+      Future<List<Song>> mix({int round = 0, int size = 30}) {
+        final (client, _) = _client(server, hidden: ids);
+        return artistMix(
+          client,
+          seed,
+          size: size,
+          now: DateTime(2026, 10, 30),
+          round: round,
+          discover: discover,
+          related: {'fernhill'},
+        );
+      }
+
+      test("a fifth are Discover's: ones like the artist, never unrelated or the artist's own", () async {
+        final m = await mix();
+        expect(m.length, 30);
+        expect(_ids(m).toSet().length, 30);
+        final tried = _ids(m).where(ids.contains).toSet();
+        expect(tried, hasLength(5), reason: 'all five related ones fit under a fifth (6)');
+        expect(tried, {'d1', 'd2', 'd3', 'd4', 'd5'});
+        expect(m.where((s) => s.artistId == 'ar1').length, 10, reason: 'still a third the artist');
+      });
+
+      test('no more than a fifth', () async {
+        final m = await mix(size: 10);
+        expect(_ids(m).where(ids.contains), hasLength(2));
+      });
+
+      // Few library songs like the seed, so every one of them is used.
+      Map<String, Object?> few(String e, Map<String, String> q) => switch (e) {
+        'getSimilarSongs2' => _songs('similarSongs2', [
+          for (var i = 0; i < 3; i++) _s('L$i', 'Lib $i'),
+          for (var i = 10; i < 20; i++) _s('d$i', 'Near $i'),
+        ]),
+        _ => library(e, q),
+      };
+
+      test('without Discover, its songs stay out of mixes', () async {
+        final (client, adapter) = _client(few, hidden: {for (var i = 10; i < 20; i++) 'd$i'});
+        final m = await artistMix(client, seed, now: DateTime(2026, 10, 30));
+        expect(_ids(m).where((id) => id.startsWith('d')), isEmpty);
+        expect(_ids(m), containsAll(['L0', 'L1', 'L2']));
+        expect(adapter.requests.any((u) => u.queryParameters['count'] == '100'), isTrue);
+      });
+
+      test('still a fifth when the server finds mostly Discover songs', () async {
+        final tried = [for (var i = 10; i < 20; i++) _s('d$i', 'Near $i')];
+        final (client, _) = _client(few, hidden: {for (final s in tried) s.id});
+        final m = await artistMix(client, seed, now: DateTime(2026, 10, 30), discover: tried);
+        expect(_ids(m).where((id) => id.startsWith('d')), hasLength(6));
+        expect(_ids(m), containsAll(['L0', 'L1', 'L2']));
+      });
+    });
+
+    test('a round picks six of the most played, another round others', () {
+      final top = [for (var i = 0; i < 12; i++) MixSeed(artistId: 'a$i', artist: 'A$i')];
+      List<String> pick(int round) => [
+        for (final s in pickMixes(top, mixRandom('seeds', now: DateTime(2026, 10, 30), round: round))) s.artistId,
+      ];
+      expect(pick(0), hasLength(6));
+      expect(pick(0).toSet(), hasLength(6));
+      expect(top.map((s) => s.artistId), containsAll(pick(0)));
+      expect(pick(0), pick(0));
+      expect(pick(1).toSet(), isNot(pick(0).toSet()));
+      expect(pickMixes(top.take(3).toList(), Random(1)), hasLength(3), reason: 'fewer played: all of them');
     });
   });
 

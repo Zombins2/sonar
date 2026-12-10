@@ -100,7 +100,6 @@ Future<bool> _confirmRemove(BuildContext context, String title, bool inProgress)
     await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        backgroundColor: SonarColors.surfaceElevated,
         title: Text(inProgress ? 'Cancel download?' : 'Remove download?'),
         content: Text('"$title" will no longer be available offline.'),
         actions: [

@@ -20,10 +20,6 @@ void main() {
       expect(a.title, 'Legalize It');
       expect(a.artist, 'Peter Tosh');
       expect(a.mbid, 'e7d77d74-15e5-49a6-ba72-5b60b911ca2a');
-      expect(
-        a.coverUrl().toString(),
-        'https://coverartarchive.org/release/e7d77d74-15e5-49a6-ba72-5b60b911ca2a/front-250',
-      );
     });
 
     test('album search without an artist, and track search', () {
@@ -161,7 +157,7 @@ void main() {
     });
 
     test('logs in once, then sends only the cookie', () async {
-      await client.searchAlbums('Legalize It', artist: 'Peter Tosh');
+      await client.album('e7d77d74-15e5-49a6-ba72-5b60b911ca2a');
       await client.folders();
       expect(server.logins, 1);
       expect(tokens, ['token-1']);
@@ -174,8 +170,6 @@ void main() {
     });
 
     test('bodies are exactly what Soulbeet\'s own page sent', () async {
-      await client.searchAlbums('Legalize It', artist: 'Peter Tosh');
-      expect(server.bodiesFor('/api/metadata/search/album').single, sent('search_album'));
       await client.album('e7d77d74-15e5-49a6-ba72-5b60b911ca2a');
       expect(server.bodiesFor('/api/metadata/album').single, sent('album'));
       final album = SbAlbum.fromJson(((reply('search_album')! as Map)['results']! as List).first as SbJson);
@@ -185,11 +179,6 @@ void main() {
       expect(server.bodiesFor('/api/download/search/poll').single, {
         'input': {'search_id': 'a2466b9f-a2ef-4f6e-8216-61443897a33a', 'backend': null},
       });
-    });
-
-    test('an empty artist is sent as null, like the page does', () async {
-      await client.searchAlbums('Exodus', artist: '  ');
-      expect(server.bodiesFor('/api/metadata/search/album').single, sent('search_album_no_artist'));
     });
 
     test('auto-download names the folder and returns the batch', () async {

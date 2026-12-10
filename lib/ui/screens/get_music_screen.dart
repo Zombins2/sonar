@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../data/names.dart';
 import '../../data/soulbeet/get_music_search.dart';
 import '../../data/soulbeet/get_music_suggestions.dart';
 import '../../data/soulbeet/soulbeet_downloads.dart';
@@ -16,7 +17,6 @@ import '../../state/providers.dart';
 import '../../state/soulbeet_providers.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_art.dart';
-import 'settings_screen.dart' show formatBytes;
 
 /// Get music: find an album (on Deezer, else MusicBrainz) and have Soulbeet
 /// download it into the library (docs/SOULBEET_PLAN.md).
@@ -137,7 +137,7 @@ class _GetMusicScreenState extends ConsumerState<GetMusicScreen> {
         if (r.isEmpty) {
           return EmptyState(
             icon: Icons.search_off_rounded,
-            title: 'Nothing found for "$_query"',
+            title: 'No results for "$_query"',
             message: 'Check the spelling, or try Artist - Album.',
           );
         }
@@ -648,7 +648,6 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
   /// Songs picked to download alone, by id.
   final _picked = <String>{};
 
-  static String _plain(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 
   @override
   Widget build(BuildContext context) {
@@ -663,11 +662,11 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
     final owned = ref.watch(libraryAlbumForProvider((title: album.title, artist: album.artist))).valueOrNull;
     final ownedTitles = owned == null
         ? const <String>{}
-        : {for (final s in ref.watch(albumProvider(owned.id)).valueOrNull?.songs ?? const <Song>[]) _plain(s.title)};
+        : {for (final s in ref.watch(albumProvider(owned.id)).valueOrNull?.songs ?? const <Song>[]) plainName(s.title)};
     final d = downloads?.forFound(album);
     final tracks = detail.valueOrNull?.tracks ?? const <SbTrack>[];
     final length = tracks.fold(Duration.zero, (s, t) => s + (t.duration ?? Duration.zero));
-    bool isOwned(SbTrack t) => ownedTitles.contains(_plain(t.title));
+    bool isOwned(SbTrack t) => ownedTitles.contains(plainName(t.title));
     final ownedTracks = tracks.where(isOwned).toList();
     final canPick = downloads != null && !album.needsPressing && tracks.isNotEmpty && !(d?.active ?? false);
     final picked = [
@@ -710,7 +709,7 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
               style: _inline,
               onPressed: canPick ? downloadPicked : null,
               icon: const Icon(Icons.download_rounded),
-              label: Text(picked.length == 1 ? 'Download 1 song' : 'Download ${picked.length} songs'),
+              label: Text('Download ${countOf(picked.length, 'song')}'),
             ),
             OutlinedButton(onPressed: () => setState(_picked.clear), child: const Text('Clear')),
           ],
@@ -718,8 +717,10 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
         if (ownedTracks.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
-            'The ${ownedTracks.length == 1 ? 'song' : '${ownedTracks.length} songs'} you already have from this '
-            'album download again too, so they stay filed together.',
+            ownedTracks.length == 1
+                ? 'The song you already have from this album downloads again too, so they stay filed together.'
+                : 'The ${ownedTracks.length} songs you already have from this album download again too, so they '
+                      'stay filed together.',
             style: text.bodySmall?.copyWith(color: SonarColors.textSecondary),
           ),
         ],
@@ -828,7 +829,7 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
                     Text(
                       [
                         ?album.year,
-                        if (tracks.isNotEmpty) '${tracks.length} songs',
+                        if (tracks.isNotEmpty) countOf(tracks.length, 'song'),
                         if (length > Duration.zero) '${length.inMinutes} min',
                       ].join(' · '),
                       style: text.bodySmall?.copyWith(color: SonarColors.textSecondary),
@@ -854,7 +855,7 @@ class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
               track: t,
               picked: picked.contains(t),
               owned: isOwned(t),
-              searchedFor: widget.song != null && _plain(t.title) == _plain(widget.song!),
+              searchedFor: widget.song != null && plainName(t.title) == plainName(widget.song!),
               onTap: canPick && !isOwned(t)
                   ? () => setState(() => _picked.contains(t.id) ? _picked.remove(t.id) : _picked.add(t.id))
                   : null,
@@ -987,7 +988,7 @@ class _SourcePickerState extends ConsumerState<_SourcePicker> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Choose a copy', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  child: Text('Choose source', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 ),
                 if (searching) const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
               ],

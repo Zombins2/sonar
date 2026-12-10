@@ -44,14 +44,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Server secrets
-server/sonar_connect/.env
-
 # Server installs (passwords and keys) and their data folders
 .env
 server/downloads/
 server/share/
 server/getmusic/
+server/discover/
 
 # Build output of the local packages (tests, Tizen builds).
 packages/*/build/
+packages/*/pubspec.lock

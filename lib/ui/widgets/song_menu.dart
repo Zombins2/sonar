@@ -32,9 +32,7 @@ Future<void> showSongMenu(BuildContext context, Song song, {bool hideAlbumLink =
         final handler = ref.read(controlsProvider);
 
         void close() => Navigator.of(sheet).pop();
-        void snack(String m) => messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+        void snack(String m) => snackOn(messenger, m);
 
         return SafeArea(
           child: SingleChildScrollView(
@@ -100,7 +98,7 @@ Future<void> showSongMenu(BuildContext context, Song song, {bool hideAlbumLink =
                   }),
                 _item(
                   starred ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  starred ? 'Remove from favorites' : 'Favorite',
+                  starred ? 'Remove from favorites' : 'Add to favorites',
                   () async {
                     close();
                     try {
@@ -186,9 +184,7 @@ Widget _item(IconData icon, String label, VoidCallback onTap) => ListTile(
 /// Pick an existing playlist or create a new one containing [songs].
 Future<void> showAddToPlaylist(BuildContext context, List<Song> songs) {
   final messenger = ScaffoldMessenger.of(context);
-  void snack(String m) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+  void snack(String m) => snackOn(messenger, m);
 
   return showModalBottomSheet<void>(
     context: context,
@@ -214,7 +210,7 @@ Future<void> showAddToPlaylist(BuildContext context, List<Song> songs) {
                   leading: const Icon(Icons.add_rounded),
                   title: const Text('New playlist'),
                   onTap: () async {
-                    final name = await _askName(sheet);
+                    final name = await askPlaylistName(sheet);
                     if (name == null || client == null) return;
                     try {
                       await client.createPlaylist(name, songIds: ids);
@@ -243,7 +239,7 @@ Future<void> showAddToPlaylist(BuildContext context, List<Song> songs) {
                               icon: Icons.queue_music_rounded,
                             ),
                             title: Text(p.name),
-                            subtitle: Text('${p.songCount} songs'),
+                            subtitle: Text(countOf(p.songCount, 'song')),
                             onTap: () async {
                               if (client == null) return;
                               try {
@@ -270,31 +266,45 @@ Future<void> showAddToPlaylist(BuildContext context, List<Song> songs) {
   );
 }
 
-Future<String?> _askName(BuildContext context) {
-  final controller = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (d) => AlertDialog(
-      backgroundColor: SonarColors.surfaceElevated,
-      title: const Text('New playlist'),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: const InputDecoration(hintText: 'Playlist name'),
-        onSubmitted: (v) => Navigator.of(d).pop(v.trim().isEmpty ? null : v.trim()),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Cancel')),
-        TextButton(
-          onPressed: () {
-            final v = controller.text.trim();
-            Navigator.of(d).pop(v.isEmpty ? null : v);
-          },
-          child: const Text('Create'),
-        ),
-      ],
+/// A name for a new playlist (trimmed), or null when cancelled or blank.
+@visibleForTesting
+Future<String?> askPlaylistName(BuildContext context) =>
+    showDialog<String>(context: context, builder: (_) => const _PlaylistNameDialog());
+
+/// Owns its text field's controller: the field is still drawn while the
+/// dialog closes, so the controller must outlive the pop, not end with it.
+class _PlaylistNameDialog extends StatefulWidget {
+  const _PlaylistNameDialog();
+
+  @override
+  State<_PlaylistNameDialog> createState() => _PlaylistNameDialogState();
+}
+
+class _PlaylistNameDialogState extends State<_PlaylistNameDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _done(String v) => Navigator.of(context).pop(v.trim().isEmpty ? null : v.trim());
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('New playlist'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      decoration: const InputDecoration(hintText: 'Playlist name'),
+      onSubmitted: _done,
     ),
-  ).whenComplete(controller.dispose);
+    actions: [
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+      TextButton(onPressed: () => _done(_controller.text), child: const Text('Create')),
+    ],
+  );
 }
 
 /// Long-press actions for an album or playlist card, without opening it.
@@ -311,9 +321,7 @@ Future<void> showCollectionQuickActions(
   HapticFeedback.mediumImpact();
   final router = GoRouter.of(context);
   final messenger = ScaffoldMessenger.of(context);
-  void snack(String m) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m), duration: const Duration(seconds: 2)));
+  void snack(String m) => snackOn(messenger, m);
 
   return showModalBottomSheet<void>(
     context: context,
@@ -412,7 +420,7 @@ Future<void> showPlaylistQuickActions(BuildContext context, Playlist p) => showC
   kind: 'playlist',
   id: p.id,
   title: p.name,
-  subtitle: '${p.songCount} songs',
+  subtitle: countOf(p.songCount, 'song'),
   coverArt: p.coverArt,
 );
 
@@ -430,12 +438,12 @@ Future<void> showCollectionMenu(BuildContext context, WidgetRef ref, List<Song> 
           _item(Icons.playlist_play_rounded, 'Play next', () {
             Navigator.of(sheet).pop();
             handler.playNext(songs);
-            messenger.showSnackBar(const SnackBar(content: Text('Playing next')));
+            snackOn(messenger, 'Playing next');
           }),
           _item(Icons.queue_music_rounded, 'Add to queue', () {
             Navigator.of(sheet).pop();
             handler.addToQueue(songs);
-            messenger.showSnackBar(const SnackBar(content: Text('Added to queue')));
+            snackOn(messenger, 'Added to queue');
           }),
           _item(Icons.playlist_add_rounded, 'Add to playlist', () {
             Navigator.of(sheet).pop();

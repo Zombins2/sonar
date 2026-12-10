@@ -148,8 +148,6 @@ class DownloadManager extends ChangeNotifier {
     return bytes;
   }
 
-  String get storagePath => _basePath;
-
   // ---- Commands ------------------------------------------------------------------
 
   Future<void> downloadCollection({

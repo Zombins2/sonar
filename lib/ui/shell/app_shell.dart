@@ -184,7 +184,7 @@ class _OfflineBanner extends StatelessWidget {
             ),
             TextButton(
               onPressed: onRetry,
-              child: const Text('Retry', style: TextStyle(color: Color(0xFFFFC46B))),
+              child: const Text('Try again', style: TextStyle(color: Color(0xFFFFC46B))),
             ),
           ],
         ),

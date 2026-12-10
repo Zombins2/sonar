@@ -1,4 +1,5 @@
 import '../deezer/deezer_client.dart';
+import '../names.dart';
 import 'soulbeet_models.dart';
 
 /// Albums Get music suggests because the listener plays [because]: one by
@@ -18,11 +19,6 @@ class MusicSuggestions {
   final bool done;
 }
 
-String _plain(String s) => plainName(s);
-
-/// A name for matching: lower case, letters and digits only.
-String plainName(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
-
 /// Artists Deezer's listeners of [played] also play, likeliest first for
 /// each played artist in turn, leaving out anyone in [owned] under any
 /// billing (see [suggestMusic]), each once. Discover downloads songs by
@@ -32,22 +28,33 @@ Stream<DeezerArtist> relatedArtists(
   required List<String> played,
   required Iterable<String> owned,
 }) async* {
-  final have = {for (final a in owned) _plain(a)}..remove('');
-  final seeds = {for (final p in played) _plain(p): p}..remove('');
+  final have = {for (final a in owned) plainName(a)}..remove('');
+  final seeds = {for (final p in played) plainName(p): p}..remove('');
   final shown = <String>{};
   for (final MapEntry(key: want, value: seed) in seeds.entries) {
     try {
-      final artist = (await dz.searchArtists(seed)).where((a) => _plain(a.name) == want).firstOrNull;
+      final artist = (await dz.searchArtists(seed)).where((a) => plainName(a.name) == want).firstOrNull;
       if (artist == null) continue;
       for (final r in await dz.related(artist)) {
-        final name = _plain(r.name);
-        if (name.isEmpty || have.any((h) => _sameAct(name, h)) || !shown.add(name)) continue;
+        final name = plainName(r.name);
+        if (name.isEmpty || have.any((h) => sameName(name, h)) || !shown.add(name)) continue;
         yield r;
       }
     } on DeezerException {
       // This artist's are left out; the others may still come.
     }
   }
+}
+
+/// Artists Deezer's listeners of [artist] also play, as plain names (see
+/// [plainName]): whom Discover downloads songs by for them. Empty when
+/// Deezer doesn't know [artist] by that exact name.
+Future<Set<String>> relatedNames(DeezerClient dz, String artist) async {
+  final want = plainName(artist);
+  if (want.isEmpty) return const {};
+  final found = (await dz.searchArtists(artist)).where((a) => plainName(a.name) == want).firstOrNull;
+  if (found == null) return const {};
+  return {for (final r in await dz.related(found)) plainName(r.name)}..remove('');
 }
 
 /// Whom suggestions are built around: the most played artists, else (before
@@ -57,7 +64,7 @@ List<String> suggestionSeeds(List<String> mostPlayed, List<String> newest, {int 
   final seen = <String>{};
   return [
     for (final a in mostPlayed.isNotEmpty ? mostPlayed : newest)
-      if (_plain(a) case final p when p.isNotEmpty && p != 'variousartists' && seen.add(p)) a,
+      if (plainName(a) case final p when p.isNotEmpty && p != 'variousartists' && seen.add(p)) a,
   ].take(max).toList();
 }
 
@@ -76,26 +83,26 @@ Stream<MusicSuggestions> suggestMusic(
   required Iterable<String> owned,
   int perRow = 6,
 }) async* {
-  final have = {for (final a in owned) _plain(a)}..remove('');
-  final seeds = {for (final p in played) _plain(p): p}..remove('');
+  final have = {for (final a in owned) plainName(a)}..remove('');
+  final seeds = {for (final p in played) plainName(p): p}..remove('');
   final shown = <String>{};
   final rows = <SuggestionRow>[];
   for (final MapEntry(key: want, value: seed) in seeds.entries) {
     try {
-      final artist = (await dz.searchArtists(seed)).where((a) => _plain(a.name) == want).firstOrNull;
+      final artist = (await dz.searchArtists(seed)).where((a) => plainName(a.name) == want).firstOrNull;
       if (artist == null) continue;
       final picks = <DeezerArtist>[];
       for (final r in await dz.related(artist)) {
-        final name = _plain(r.name);
+        final name = plainName(r.name);
         if (name.isEmpty || shown.contains(name)) continue;
-        if (have.any((h) => _sameAct(name, h))) continue;
+        if (have.any((h) => sameName(name, h))) continue;
         picks.add(r);
         if (picks.length == perRow) break;
       }
       final albums = await Future.wait(picks.map((r) => _bestAlbum(dz, r)));
       final row = [for (final a in albums) ?a];
       if (row.isEmpty) continue;
-      shown.addAll(picks.map((r) => _plain(r.name)));
+      shown.addAll(picks.map((r) => plainName(r.name)));
       rows.add(SuggestionRow(seed, row));
       yield MusicSuggestions(List.of(rows));
     } on DeezerException {
@@ -104,10 +111,6 @@ Stream<MusicSuggestions> suggestMusic(
   }
   yield MusicSuggestions(rows, done: true);
 }
-
-/// One act billed two ways: "Kirk Franklin & The Family" is Kirk Franklin.
-/// Names too short to tell ("Ye") must match whole.
-bool _sameAct(String a, String b) => a == b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
 
 /// Deezer lists many hits sets as plain albums ("Best Of").
 final hitsTitle = RegExp(

@@ -2,7 +2,7 @@
 
 Lets your Sonar apps (PC, phone) on one Navidrome account see what each other
 is playing, control each other, and move playback between them. Design and
-protocol: `../../docs/CONNECT_PLAN.md`.
+protocol: [docs/CONNECT_PLAN.md](../../docs/CONNECT_PLAN.md).
 
 Standard-library Python, no packages. Logins are checked against Navidrome's
 `ping` with the app's own token; nothing secret is logged or stored on disk.
@@ -47,7 +47,7 @@ clears removed songs from Navidrome's missing files. It needs:
 - `DISCOVER=on` to turn it on.
 
 The app sends song ids, never paths, and nothing outside the Discover folder
-is ever deleted. Design: `../../docs/DISCOVER_PLAN.md`.
+is ever deleted. Design: [docs/DISCOVER_PLAN.md](../../docs/DISCOVER_PLAN.md).
 
 The compose file runs the relay as root for this, as Soulbeet writes its files
 as root and only root may move or delete them. (Without Discover, the image's
@@ -59,7 +59,7 @@ fails, the copy is removed again, so a song is never in both places.
 
 Short videos or GIFs the owner adds for an album, an artist, one song or a
 general pool, played behind Now Playing on every device
-(docs/VISUALS_PLAN.md, `visuals.py`). Each upload is converted once with
+([docs/VISUALS_PLAN.md](../../docs/VISUALS_PLAN.md), `visuals.py`). Each upload is converted once with
 ffmpeg (in the image) into an H.264 MP4 with no sound, at most 1920x1080,
 30 fps and 30 seconds, plus a still frame. They're kept in
 `/state/visuals/` with an index, `visuals.json`, and belong to the account
