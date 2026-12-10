@@ -9,7 +9,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Its apt has Ubuntu's archive, for ffmpeg; 26.04's doesn't.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
       # Loops are converted with ffmpeg (server/sonar_connect/visuals.py);
       # the app's loop tests run the real relay, so it's needed for both.
       - name: ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

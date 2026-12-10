@@ -24,7 +24,7 @@ jobs:
   # The same checks as the Tests workflow (ci.yml), so a tag never
   # publishes a build that fails them.
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Its apt has Ubuntu's archive, for ffmpeg; 26.04's doesn't.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
           cache: true
       # The loop tests run the real relay, which converts with ffmpeg.
       - name: ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
