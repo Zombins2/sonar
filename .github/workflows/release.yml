@@ -33,6 +33,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # The loop tests run the real relay, which converts with ffmpeg.
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

@@ -18,12 +18,13 @@ jobs:
           flutter-version: 3.41.9
           channel: stable
           cache: true
+      # Loops are converted with ffmpeg (server/sonar_connect/visuals.py);
+      # the app's loop tests run the real relay, so it's needed for both.
+      - name: ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      # Loops are converted with ffmpeg (server/sonar_connect/visuals.py).
-      - name: ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Sonar Connect relay, Discover and loop tests
         working-directory: server/sonar_connect
         run: python3 -m unittest -v test_relay test_discover test_visuals

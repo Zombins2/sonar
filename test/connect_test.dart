@@ -54,22 +54,38 @@ Future<HttpServer> _fakeNavidrome() async {
 }
 
 class _Relay {
-  _Relay(this.process, this.port);
+  _Relay(this.process, this.port, this.state);
   final Process process;
   final int port;
+
+  /// Its own throwaway folder for what it keeps (Docker's is /state).
+  final Directory state;
   final log = StringBuffer();
+
+  Future<void> stop() async {
+    process.kill();
+    await process.exitCode;
+    await state.delete(recursive: true);
+  }
 
   static Future<_Relay> start(int navidromePort, {Map<String, String> env = const {}}) async {
     final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final port = free.port;
     await free.close();
+    final state = await Directory.systemTemp.createTemp('sonar-relay-');
     final process = await Process.start(
       Platform.isWindows ? 'python' : 'python3',
       ['relay.py'],
       workingDirectory: 'server/sonar_connect',
-      environment: {'PORT': '$port', 'HOST': '127.0.0.1', 'NAVIDROME_URL': 'http://127.0.0.1:$navidromePort', ...env},
+      environment: {
+        'PORT': '$port',
+        'HOST': '127.0.0.1',
+        'NAVIDROME_URL': 'http://127.0.0.1:$navidromePort',
+        'STATE_DIR': state.path,
+        ...env,
+      },
     );
-    final relay = _Relay(process, port);
+    final relay = _Relay(process, port, state);
     process.stderr.transform(utf8.decoder).listen(relay.log.write);
     process.stdout.drain<void>();
     final http = HttpClient();
@@ -84,7 +100,7 @@ class _Relay {
       } catch (_) {}
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    process.kill();
+    await relay.stop();
     throw StateError('relay did not start: ${relay.log}');
   }
 }
@@ -138,7 +154,7 @@ void main() {
   });
 
   tearDownAll(() async {
-    relay.process.kill();
+    await relay.stop();
     await navidrome.close(force: true);
   });
 
@@ -446,7 +462,7 @@ void main() {
           'STATE_DIR': '${folders.path}/state',
         },
       );
-      addTearDown(on.process.kill);
+      addTearDown(on.stop);
       final phone = await _Device.start(harness, on, 'phone', 'phone');
       devices.add(phone);
       await expectLater(phone.client.discover(), throwsA(isA<ConnectUnavailable>()));
@@ -552,7 +568,7 @@ void main() {
         navidrome.port,
         env: {'NAVIDROME_ADMIN_USER': _user, 'NAVIDROME_ADMIN_PASSWORD': _password},
       );
-      addTearDown(admin.process.kill);
+      addTearDown(admin.stop);
       final phone = await _Device.start(harness, admin, 'phone', 'phone');
       devices.add(phone);
       _scans = 0;
