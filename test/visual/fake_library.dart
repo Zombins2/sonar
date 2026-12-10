@@ -58,8 +58,19 @@ class FakeLibrary {
       'suffix': 'flac',
       'bitRate': 920,
       'year': a.$5,
+      'genres': [
+        {'name': genres[a.$3]},
+      ],
+      // Songs of played albums are played, some last in the morning.
+      if (plays[album] > 0) ...{
+        'playCount': (track * 5 + album * 3) % 9 + 1,
+        'played': DateTime(2026, 12, 9, const [8, 14, 20, 23][(album + track) % 4]).toUtc().toIso8601String(),
+      },
     };
   }
+
+  /// Each artist's genre: enough Folk and Rock for a mix of each.
+  static const genres = ['Folk', 'Indie Rock', 'Soul', 'Folk', 'Gospel', 'Indie Rock'];
 
   /// Plays per album: Moss & Granite and Coastline Archive were never played.
   static const plays = [42, 9, 17, 0, 6, 25, 3, 0];

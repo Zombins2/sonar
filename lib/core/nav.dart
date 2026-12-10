@@ -47,7 +47,8 @@ extension SonarNav on BuildContext {
     '/$_branch/playlist/$id',
     extra: preview == null ? null : DetailPreview.playlist(preview, heroTag: 'playlist-$id'),
   );
-  void openMix(String artistId, {DetailPreview? preview}) => push('/$_branch/mix/$artistId', extra: preview);
+  void openMix(String id, {DetailPreview? preview}) =>
+      push('/$_branch/mix/${Uri.encodeComponent(id)}', extra: preview);
   void openGenre(String name, {Color? color}) => push('/$_branch/genre/${Uri.encodeComponent(name)}', extra: color);
 
   /// Get music, searching [query] straight away if given.

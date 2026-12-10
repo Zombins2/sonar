@@ -11,6 +11,7 @@ import '../core/platform.dart';
 import '../data/db/database.dart';
 import '../data/discovery.dart';
 import '../data/handoff.dart';
+import '../data/made_mixes.dart';
 import '../data/subsonic/models.dart';
 import '../data/subsonic/subsonic_client.dart';
 import '../downloads/download_manager.dart';
@@ -77,6 +78,9 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
   /// Returns the `maxBitRate` to stream at for the current network (0 = original).
   Future<int> Function() bitrateResolver = () async => 0;
+
+  /// The time, for when plays are counted (tests set it).
+  DateTime Function() now = DateTime.now;
 
   /// Path of a downloaded copy of a song, if there is one.
   String? Function(String songId) localPath = (_) => null;
@@ -806,6 +810,7 @@ class SonarAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     if (position >= threshold) {
       _submissionSent = song.id;
       _client?.scrobble(song.id, submission: true).catchError((_) {});
+      unawaited(PlayTimes.record(_db, song.id, now())); // For the time-of-day mixes.
     }
   }
 

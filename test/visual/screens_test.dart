@@ -72,7 +72,10 @@ void main() {
     }
     router.go('/home/mix/ar1');
     await shot('16_mix');
-    expect(find.text('Juniper Vale Mix'), findsWidgets);
+    expect(find.text('Juniper Vale mix'), findsWidgets);
+    router.go('/home/mix/${Uri.encodeComponent('time:morning')}');
+    await shot('16b_mix_morning');
+    expect(find.text('Morning mix'), findsWidgets);
 
     router.go('/home/artist/ar1');
     await shot('06_artist');

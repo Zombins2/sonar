@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/nav.dart';
 import '../../core/platform.dart';
 import '../../core/theme.dart';
-import '../../data/discovery.dart';
+import '../../data/made_mixes.dart';
 import '../../data/subsonic/models.dart';
 import '../../state/mix_providers.dart';
 import '../../state/providers.dart';
@@ -249,7 +249,8 @@ class _DiscoverShelf extends ConsumerWidget {
   }
 }
 
-/// Mixes around the artists played most, each topped up with similar ones.
+/// Mixes for the time of day, genres and a decade, then around some of the
+/// artists played most.
 class _MadeForYou extends ConsumerWidget {
   const _MadeForYou();
 
@@ -257,8 +258,8 @@ class _MadeForYou extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final seeds = ref.watch(mixSeedsProvider).valueOrNull;
-    if (seeds == null || seeds.isEmpty) return const SliverToBoxAdapter();
+    final mixes = ref.watch(madeForYouProvider).valueOrNull;
+    if (mixes == null || mixes.isEmpty) return const SliverToBoxAdapter();
     return SliverToBoxAdapter(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,9 +270,9 @@ class _MadeForYou extends ConsumerWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: SonarSpacing.gutter),
-              itemCount: seeds.length,
+              itemCount: mixes.length,
               separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (_, i) => _MixCard(seed: seeds[i], width: _width),
+              itemBuilder: (_, i) => _MixCard(mix: mixes[i], width: _width),
             ),
           ),
         ],
@@ -281,23 +282,23 @@ class _MadeForYou extends ConsumerWidget {
 }
 
 class _MixCard extends ConsumerWidget {
-  const _MixCard({required this.seed, required this.width});
-  final MixSeed seed;
+  const _MixCard({required this.mix, required this.width});
+  final MadeMix mix;
   final double width;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final songs = ref.watch(mixProvider(seed.artistId)).valueOrNull;
-    final band = barColorFor(watchCoverColor(ref, seed.coverArt));
+    final songs = ref.watch(mixProvider(mix.id)).valueOrNull;
+    final band = barColorFor(watchCoverColor(ref, mix.coverArt));
     final text = Theme.of(context).textTheme;
-    final tag = 'home-mix-${seed.artistId}';
+    final tag = 'home-mix-${mix.id}';
     return SizedBox(
       width: width,
       child: Tappable(
         behavior: HitTestBehavior.opaque,
         onTap: () => context.openMix(
-          seed.artistId,
-          preview: DetailPreview(heroTag: tag, title: mixTitle(seed), subtitle: seed.artist, coverArt: seed.coverArt),
+          mix.id,
+          preview: DetailPreview(heroTag: tag, title: mix.title, subtitle: mix.name, coverArt: mix.coverArt),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,8 +307,8 @@ class _MixCard extends ConsumerWidget {
               dimension: width,
               child: Stack(
                 children: [
-                  CoverArt(coverArt: seed.coverArt, size: width, heroTag: tag, shadow: true),
-                  // The cover's own colour rising from the bottom, with the artist on it.
+                  CoverArt(coverArt: mix.coverArt, size: width, heroTag: tag, shadow: true),
+                  // The cover's own color rising from the bottom, with what the mix is around on it.
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -337,7 +338,7 @@ class _MixCard extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          seed.artist,
+                          mix.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: text.titleMedium?.copyWith(
@@ -349,13 +350,15 @@ class _MixCard extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  Positioned(top: 8, right: 8, child: PlayingBadge.mix(seed.artistId)),
+                  Positioned(top: 8, right: 8, child: PlayingBadge.mix(mix.id)),
                 ],
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              songs == null ? 'Made for you' : mixSubtitle(seed, songs),
+              songs == null || songs.isEmpty
+                  ? 'Made for you'
+                  : mixByline(songs, lead: isThemedMix(mix.id) ? null : mix.name),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: text.bodySmall,

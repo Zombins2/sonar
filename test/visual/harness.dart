@@ -21,6 +21,7 @@ import 'package:sonar/core/theme.dart';
 import 'package:sonar/data/db/database.dart';
 import 'package:sonar/data/deezer/deezer_client.dart';
 import 'package:sonar/data/lyrics/lrclib_client.dart';
+import 'package:sonar/data/made_mixes.dart';
 import 'package:sonar/data/subsonic/subsonic_client.dart';
 import 'package:sonar/downloads/download_manager.dart';
 import 'package:sonar/state/mix_providers.dart';
@@ -218,6 +219,8 @@ Future<Harness> pumpSonar(
         soulbeetEnabledProvider.overrideWithValue(false), // Nor Soulbeet, unless a test adds one.
         deezerClientProvider.overrideWithValue(DeezerClient(base: 'http://127.0.0.1:9')), // Nor Deezer.
         mixRoundProvider.overrideWith((_) => 0), // The same mixes every render.
+        clockProvider.overrideWithValue(() => DateTime(2026, 12, 10, 9)), // A morning,
+        dayPartProvider.overrideWithValue(DayPart.morning), // with no timer waiting for noon.
         cacheSizeProvider.overrideWith((_) async => 48 << 20), // Tests have no temp folder to measure.
         coverImageOverrideProvider.overrideWithValue((id) => covers[id] ?? covers['c1']!),
         playingProvider.overrideWith((_) => Stream.value(true)),

@@ -55,6 +55,9 @@ class Song {
     this.replayGain,
     this.size,
     this.created,
+    this.genres = const [],
+    this.playCount = 0,
+    this.played,
   });
 
   final String id;
@@ -79,6 +82,15 @@ class Song {
   /// When the server first scanned it in.
   final DateTime? created;
 
+  /// Its genre tags, as the server has them ("Roots Reggae", "Gospel").
+  final List<String> genres;
+
+  /// Times played, on every device (the server counts them).
+  final int playCount;
+
+  /// When it was last played, on any device. Null if never.
+  final DateTime? played;
+
   factory Song.fromJson(Json j) => Song(
     id: _str(j['id']),
     title: _str(j['title']),
@@ -97,7 +109,21 @@ class Song {
     replayGain: ReplayGain.fromJson(j['replayGain']),
     size: _intOrNull(j['size']),
     created: _date(j['created']),
+    genres: _genres(j),
+    playCount: _int(j['playCount']),
+    played: _date(j['played']),
   );
+
+  /// OpenSubsonic's `genres` (`[{name}]`), else the classic single `genre`.
+  static List<String> _genres(Json j) {
+    final list = [
+      for (final g in j['genres'] is List ? j['genres'] as List : const [])
+        if (g is Map && g['name'] is String && (g['name'] as String).isNotEmpty) g['name'] as String,
+    ];
+    if (list.isNotEmpty) return list;
+    final one = j['genre'];
+    return one is String && one.isNotEmpty ? [one] : const [];
+  }
 
   Json toJson() => {
     'id': id,
@@ -117,6 +143,9 @@ class Song {
     if (replayGain != null) 'replayGain': replayGain!.toJson(),
     'size': ?size,
     if (created != null) 'created': created!.toIso8601String(),
+    if (genres.isNotEmpty) 'genres': [for (final g in genres) {'name': g}],
+    if (playCount > 0) 'playCount': playCount,
+    if (played != null) 'played': played!.toIso8601String(),
   };
 
   Song copyWith({bool? starred}) => Song(

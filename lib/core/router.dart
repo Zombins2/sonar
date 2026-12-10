@@ -80,7 +80,7 @@ List<RouteBase> _detailRoutes() => [
   ),
   _tabPage(
     'mix/:id',
-    (_, s) => MixScreen(artistId: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
+    (_, s) => MixScreen(id: s.pathParameters['id']!, preview: DetailPreview.of(s.extra)),
   ),
   _tabPage(
     'genre/:name',

@@ -5,6 +5,7 @@ import '../../audio/playback_source.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/discovery.dart';
+import '../../data/made_mixes.dart';
 import '../../data/subsonic/models.dart';
 import '../../state/mix_providers.dart';
 import '../../state/providers.dart';
@@ -114,27 +115,29 @@ class PlaylistScreen extends ConsumerWidget {
   }
 }
 
-/// A "Made for you" mix around one artist, laid out like a playlist.
+/// A "Made for you" mix ([MadeMix]), laid out like a playlist.
 class MixScreen extends ConsumerWidget {
-  const MixScreen({super.key, required this.artistId, this.preview = const DetailPreview()});
-  final String artistId;
+  const MixScreen({super.key, required this.id, this.preview = const DetailPreview()});
+  final String id;
   final DetailPreview preview;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mix = ref.watch(mixProvider(artistId));
-    final seed = ref.watch(mixSeedsProvider).valueOrNull?.where((s) => s.artistId == artistId).firstOrNull;
-    final title = preview.title ?? (seed == null ? 'Your mix' : mixTitle(seed));
-    final source = PlaybackSource(SourceKind.mix, artistId, title);
+    final mix = ref.watch(mixProvider(id));
+    final made = ref.watch(madeForYouProvider).valueOrNull?.where((m) => m.id == id).firstOrNull;
+    final title = preview.title ?? made?.title ?? 'Your mix';
+    final source = PlaybackSource(SourceKind.mix, id, title);
     final songs = mix.valueOrNull ?? const <Song>[];
     if (mix.hasError) {
-      return _statePage(ErrorState(error: mix.error!, onRetry: () => ref.invalidate(mixProvider(artistId))));
+      return _statePage(ErrorState(error: mix.error!, onRetry: () => ref.invalidate(mixProvider(id))));
     }
     return CollectionView(
-      coverArt: preview.coverArt ?? seed?.coverArt,
-      heroTag: preview.heroTag ?? 'mix-$artistId',
+      coverArt: preview.coverArt ?? made?.coverArt,
+      heroTag: preview.heroTag ?? 'mix-$id',
       title: title,
-      byline: seed == null ? (preview.subtitle ?? '') : mixSubtitle(seed, songs),
+      byline: songs.isEmpty
+          ? (preview.subtitle ?? '')
+          : mixByline(songs, lead: isThemedMix(id) ? null : (made?.name ?? preview.subtitle)),
       meta: mix.isLoading
           ? ''
           : [

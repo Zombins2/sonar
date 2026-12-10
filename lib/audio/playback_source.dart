@@ -18,7 +18,7 @@ class PlaybackSource {
   };
 
   /// Route segment under a shell tab, e.g. `album/<id>`. Radio has no page.
-  String? get path => kind == SourceKind.radio ? null : '${kind.name}/$id';
+  String? get path => kind == SourceKind.radio ? null : '${kind.name}/${Uri.encodeComponent(id)}';
 
   Map<String, Object> toJson() => {'kind': kind.name, 'id': id, 'title': title};
 

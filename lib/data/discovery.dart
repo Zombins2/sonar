@@ -147,19 +147,6 @@ Future<List<Song>> artistMix(
   return spreadArtists(uniqueSongs(interleave(own, rest)).take(size).toList());
 }
 
-String mixTitle(MixSeed seed) => '${seed.artist} Mix';
-
-/// "Artist, X, Y and more": who a mix leans on.
-String mixSubtitle(MixSeed seed, List<Song> songs) {
-  final counts = <String, int>{};
-  for (final s in songs) {
-    if (s.artist.isNotEmpty && s.artist != seed.artist) counts[s.artist] = (counts[s.artist] ?? 0) + 1;
-  }
-  final names = counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!));
-  if (names.isEmpty) return seed.artist;
-  return '${seed.artist}, ${names.take(2).join(', ')}${names.length > 2 ? ' and more' : ''}';
-}
-
 /// Albums played a lot, but not lately.
 List<Album> rediscover(List<Album> frequent, List<Album> recent, {int max = 12}) {
   final lately = recent.map((a) => a.id).toSet();

@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sonar/audio/playback_source.dart';
 import 'package:sonar/data/discovery.dart';
+import 'package:sonar/data/made_mixes.dart';
 import 'package:sonar/data/subsonic/models.dart';
 import 'package:sonar/data/subsonic/subsonic_client.dart';
 
@@ -104,11 +105,12 @@ void main() {
       expect(unplayed([_a('a', 'x', 3), _a('b', 'x', 0), _a('c', 'x', 0)]).map((a) => a.id), ['b', 'c']);
     });
 
-    test('mixSubtitle names the artist and the two they share the mix with most', () {
-      const seed = MixSeed(artistId: 'ar1', artist: 'Juniper Vale');
+    test("a mix's byline: the artist and the two they share it with most, or a themed mix's top three", () {
       final songs = [_s('1', 'Juniper Vale'), _s('2', 'Fernhill'), _s('3', 'Sol'), _s('4', 'Sol'), _s('5', 'Quiet')];
-      expect(mixSubtitle(seed, songs), 'Juniper Vale, Sol, Fernhill and more');
-      expect(mixSubtitle(seed, [_s('1', 'Juniper Vale')]), 'Juniper Vale');
+      expect(mixByline(songs, lead: 'Juniper Vale'), 'Juniper Vale, Sol, Fernhill and more');
+      expect(mixByline([_s('1', 'Juniper Vale')], lead: 'Juniper Vale'), 'Juniper Vale');
+      expect(mixByline(songs), 'Sol, Juniper Vale, Fernhill and more');
+      expect(mixByline(songs.take(3).toList()), 'Juniper Vale, Fernhill, Sol');
     });
   });
 
@@ -318,6 +320,7 @@ void main() {
 
   test('radio has no page to go back to; mixes do', () {
     expect(const PlaybackSource(SourceKind.radio, 's1', 'X Radio').path, isNull);
-    expect(const PlaybackSource(SourceKind.mix, 'ar1', 'X Mix').path, 'mix/ar1');
+    expect(const PlaybackSource(SourceKind.mix, 'ar1', 'X mix').path, 'mix/ar1');
+    expect(const PlaybackSource(SourceKind.mix, 'time:morning', 'Morning mix').path, 'mix/time%3Amorning');
   });
 }
