@@ -651,6 +651,68 @@ void main() {
       final song = (await mb.searchSongs('Song')).single;
       expect((song.album, song.duration), ('album', const Duration(minutes: 3, seconds: 7)));
     });
+
+    test('a song is on its own album before a compilation of it, even an earlier one', () async {
+      Map<String, Object?> release(String id, String date, [List<String> kinds = const []]) => {
+        'id': id,
+        'title': id,
+        'status': 'Official',
+        'date': date,
+        'release-group': {'primary-type': 'Album', 'secondary-types': kinds},
+      };
+      server.queued['/ws/2/recording'] = [
+        (
+          200,
+          {
+            'recordings': [
+              {
+                'id': 'r1',
+                'title': 'Night Nurse',
+                'releases': [
+                  release('dj-mix', '1990-01-01', ['Compilation', 'DJ-mix']),
+                  release('own', '2003-01-01'),
+                ],
+              },
+            ],
+          },
+        ),
+      ];
+      expect((await mb.searchSongs('Night Nurse')).single.album, 'own');
+    });
+
+    test('an album opened says what kind it is, even one reached through a song', () async {
+      server.queued['/ws/2/release/rel-mix'] = [
+        (
+          200,
+          {
+            'id': 'rel-mix',
+            'title': 'Back to Mine',
+            'artist-credit': [
+              {'name': 'Tricky'},
+            ],
+            'release-group': {
+              'id': 'g-mix',
+              'primary-type': 'Album',
+              'secondary-types': ['Compilation'],
+            },
+            'media': [
+              {
+                'tracks': [
+                  {
+                    'recording': {'id': 'r1', 'title': 'Night Nurse'},
+                  },
+                ],
+              },
+            ],
+          },
+        ),
+      ];
+      final album = SbAlbum.found(pressing: 'rel-mix', groupId: 'g-mix', title: 'Back to Mine', artist: 'Tricky');
+      expect(album.kinds, isEmpty);
+      final detail = await mb.songsOf(album);
+      expect(detail.album.kinds, ['Compilation']);
+      expect(detail.tracks.single.title, 'Night Nurse');
+    });
   });
 
   group('like a music app', () {

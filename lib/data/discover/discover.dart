@@ -136,6 +136,7 @@ class Discover extends ChangeNotifier {
     this.importedFor = const Duration(minutes: 15),
     this.resumeQuiet = const Duration(seconds: 20),
     this.averageSong = 35 * 1024 * 1024,
+    this.failedFor = const Duration(days: 30),
   });
 
   /// The Subsonic client as it is now (it's remade when its scope changes).
@@ -189,6 +190,11 @@ class Discover extends ChangeNotifier {
   /// What a song still downloading counts for against the space limit.
   final int averageSong;
 
+  /// A song that didn't make it into Discover (no copy, beets wouldn't file
+  /// it, it never showed up) isn't tried again for this long: each try is a
+  /// whole download.
+  final Duration failedFor;
+
   DiscoverSettings _settings = const DiscoverSettings();
   DiscoverSettings get settings => _settings;
 
@@ -214,6 +220,10 @@ class Discover extends ChangeNotifier {
   /// Songs removed only to make room ("artist|title"), which say nothing
   /// about the artist.
   final _roomed = <String>{};
+
+  /// Songs that didn't make it ("artist|title"), and when; [_save] forgets
+  /// them after [failedFor] (every top-up saves before it looks).
+  final _failed = <String, DateTime>{};
 
   bool _loaded = false;
   bool _resumed = false;
@@ -259,12 +269,22 @@ class Discover extends ChangeNotifier {
       _pending.add(DiscoverPending.fromJson(p));
     }
     _roomed.addAll([for (final r in j['roomed'] is List ? j['roomed']! as List : const []) '$r']);
+    if (j['failed'] case final Map<Object?, Object?> failed) {
+      for (final MapEntry(:key, :value) in failed.entries) {
+        if (DateTime.tryParse('$value') case final at?) _failed['$key'] = at;
+      }
+    }
   }
 
-  Future<void> _save() => write({
-    'pending': [for (final p in _pending) p.toJson()],
-    'roomed': _roomed.toList(),
-  });
+  Future<void> _save() {
+    final now = DateTime.now();
+    _failed.removeWhere((_, when) => now.difference(when) >= failedFor);
+    return write({
+      'pending': [for (final p in _pending) p.toJson()],
+      'roomed': _roomed.toList(),
+      'failed': {for (final MapEntry(:key, :value) in _failed.entries) key: value.toIso8601String()},
+    });
+  }
 
   /// Keeps each pending song's batch id and file items up to date.
   void _downloadsChanged() {
@@ -354,7 +374,10 @@ class Discover extends ChangeNotifier {
           (arrivedAt != null && now.difference(arrivedAt) > importedFor) ||
           now.difference(p.started) > pendingFor;
       if (gone) {
-        if (d != null && !_arrived(p) && d.error != null) lastError = d.error;
+        if (!_arrived(p)) {
+          if (d != null && d.error != null) lastError = d.error;
+          _failed[_key(p.artist, p.title)] = now;
+        }
         _pending.remove(p);
         _live.remove(p);
         _arrivedAt.remove(p);
@@ -412,8 +435,9 @@ class Discover extends ChangeNotifier {
 
   /// Downloads new songs while there's room: for each artist like the ones
   /// played (as Get music suggests), their most played song on Deezer that
-  /// isn't in Discover, wasn't removed before, and is on an album MusicBrainz
-  /// knows (beets files by MusicBrainz release). Skips artists with two
+  /// isn't in Discover, wasn't removed before, didn't fail lately
+  /// ([failedFor]), and is on an album MusicBrainz knows (beets files by
+  /// MusicBrainz release). Skips artists with two
   /// songs removed, and albums already in Discover (beets would replace the
   /// song there with the new one).
   Future<void> topUp() async {
@@ -520,12 +544,14 @@ class Discover extends ChangeNotifier {
       }
       for (final t in top.take(3)) {
         final key = _key(artist.name, t.title);
-        if (removed.contains(key) || have.contains(key)) continue;
+        if (removed.contains(key) || have.contains(key) || _failed.containsKey(key)) continue;
         final found = await _resolve(t, artist.name);
         if (found == null || albums.contains(plainName(found.album.title))) continue;
         final d = await downloads.download(found.album, songs: [found.track], forDiscover: true);
         if (d.phase == AlbumPhase.failed) {
           lastError = d.error;
+          _failed[key] = DateTime.now();
+          await _save();
           continue;
         }
         final p = DiscoverPending(

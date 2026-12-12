@@ -454,6 +454,11 @@ void main() {
       await d.topUp();
       expect(d.lastError, 'Nobody is sharing it');
       expect(d.downloading, 0);
+
+      // Refused once: not asked again on the next top-up.
+      downloads.failWith = null;
+      await d.topUp();
+      expect(titlesAsked(), ['Never Would Have Made It']);
     });
   });
 
@@ -543,6 +548,40 @@ void main() {
       await d.refresh();
       expect([for (final p in d.pending) p.key], ['batch-2']);
       expect(d.lastError, 'Import failed');
+    });
+
+    test('a song that didn\'t make it isn\'t downloaded again for a month, even after a restart', () async {
+      final first = await on();
+      expect(titlesAsked(), ['No Weapon', 'Never Would Have Made It']);
+      // beets wouldn't file it (a compilation, a wrong match): every try is a whole download.
+      downloads.byKey('batch-1')!.phase = AlbumPhase.needsMatch;
+      await first.refresh();
+      await first.topUp();
+      expect(titlesAsked(), ['No Weapon', 'Never Would Have Made It', 'Jesus Be a Fence'], reason: 'its next song');
+      first.dispose();
+
+      List<String> askedOf(_Downloads using) => [
+        for (final a in using.asked)
+          for (final s in a.songs) s.title,
+      ];
+      final later = _Downloads('later');
+      addTearDown(later.dispose);
+      final d = make(using: later)..settings = const DiscoverSettings(on: true);
+      await until(() => !d.toppingUp, 'the top-up');
+      expect(askedOf(later), isNot(contains('No Weapon')));
+      d.dispose();
+
+      // A month on, it gets another go.
+      final state = jsonDecode(store['state']! as String) as Map<String, Object?>;
+      final failed = state['failed']! as Map<String, Object?>;
+      expect(failed.keys, ['fredhammond|noweapon']);
+      failed['fredhammond|noweapon'] = DateTime.now().subtract(const Duration(days: 31)).toIso8601String();
+      store['state'] = jsonEncode(state);
+      final month = _Downloads('month');
+      addTearDown(month.dispose);
+      final m = make(using: month)..settings = const DiscoverSettings(on: true);
+      await until(() => !m.toppingUp, 'the top-up');
+      expect(askedOf(month), contains('No Weapon'));
     });
   });
 

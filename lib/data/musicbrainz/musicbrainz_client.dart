@@ -318,8 +318,17 @@ class MusicBrainzClient {
   /// sends it (so its songs can be sent back to download some of them).
   Future<SbAlbumDetail> songsOf(SbAlbum album, {MbTurn turn = MbTurn.now, MbCancel? cancel}) async {
     final pressed = await pressingOf(album, turn: turn, cancel: cancel);
-    final reply = await _get('release/${pressed.id}', {'inc': 'recordings+artist-credits'}, turn, cancel);
+    final reply = await _get(
+      'release/${pressed.id}',
+      {'inc': 'recordings+artist-credits+release-groups'},
+      turn,
+      cancel,
+    );
     final title = reply['title'] is String ? reply['title']! as String : pressed.title;
+    // The album's own kinds: an album reached through a song ([SbTrack.onAlbum])
+    // has none, so a compilation looked like an album (Back to Mine: Tricky).
+    final group = reply['release-group'];
+    final kinds = group is Map ? _kinds(group.cast<String, Object?>()) : pressed.kinds;
     final date = reply['date'] as String?;
     final tracks = <SbTrack>[];
     for (final medium in _list(reply['media'])) {
@@ -352,7 +361,7 @@ class MusicBrainzClient {
         title: title,
         artist: credit.isEmpty ? pressed.artist : credit,
         releaseDate: date ?? pressed.releaseDate,
-        kinds: pressed.kinds,
+        kinds: kinds,
         deezerId: pressed.deezerId,
         cover: pressed.cover,
       ),
@@ -600,14 +609,17 @@ class MusicBrainzClient {
   static List<String> _kinds(Map<String, Object?> g) =>
       (g['secondary-types'] is List ? (g['secondary-types']! as List).whereType<String>().toList() : const []);
 
-  /// A song on its best release: official before anything else, then an
-  /// album, then an EP, then the earliest.
+  /// A song on its best release: official before anything else, then not a
+  /// compilation (a live album, a DJ mix...), then an album, then an EP, then
+  /// the earliest.
   static SbTrack? _song(Map<String, Object?> r) {
     final id = r['id'], title = r['title'];
     if (id is! String || title is! String) return null;
     int rank(Map<String, Object?> release) {
-      final type = (release['release-group'] as Map?)?['primary-type'];
-      return (release['status'] == 'Official' ? 4 : 0) + (type == 'Album' ? 2 : (type == 'EP' ? 1 : 0));
+      final group = release['release-group'];
+      final type = group is Map ? group['primary-type'] : null;
+      final own = group is Map && _kinds(group.cast<String, Object?>()).isEmpty;
+      return (release['status'] == 'Official' ? 8 : 0) + (own ? 4 : 0) + (type == 'Album' ? 2 : (type == 'EP' ? 1 : 0));
     }
 
     final releases = _list(r['releases']).toList()
