@@ -9,6 +9,7 @@ import '../../data/subsonic/models.dart';
 import '../../state/mix_providers.dart';
 import '../../state/providers.dart';
 import '../../state/soulbeet_providers.dart';
+import '../guided_tour.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_art.dart';
 import '../widgets/media_tiles.dart';
@@ -76,10 +77,13 @@ class HomeScreen extends ConsumerWidget {
                       Expanded(child: Text(greeting(), style: Theme.of(context).textTheme.headlineMedium)),
                       // Wide windows have Settings in the sidebar.
                       if (!isWideLayout(context))
-                        IconButton(
-                          icon: const Icon(Icons.settings_outlined),
-                          tooltip: 'Settings',
-                          onPressed: context.openSettings,
+                        TourTarget(
+                          'settings',
+                          child: IconButton(
+                            icon: const Icon(Icons.settings_outlined),
+                            tooltip: 'Settings',
+                            onPressed: context.openSettings,
+                          ),
                         ),
                     ],
                   ),
@@ -211,7 +215,10 @@ class _DiscoverShelf extends ConsumerWidget {
         children: [
           SectionHeader(
             'Discover',
-            trailing: TextButton(onPressed: () => context.openDiscover(), child: const Text('Keep or remove')),
+            trailing: TourTarget(
+              'discover-shelf',
+              child: TextButton(onPressed: () => context.openDiscover(), child: const Text('Keep or remove')),
+            ),
           ),
           SizedBox(
             height: _width + 52,

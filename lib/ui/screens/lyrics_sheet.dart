@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -216,9 +218,55 @@ class _LyricsViewState extends ConsumerState<_LyricsView> {
                   alignment: Alignment.centerLeft,
                   child: Icon(Icons.music_note_rounded, size: widget.lineSize + 4, color: color),
                 )
-              : Text(line.text),
+              : LyricVoicesText(widget.lyrics.voices[i]),
         ),
       ),
+    );
+  }
+}
+
+/// A line's lead vocal in the surrounding text style, with its backing
+/// vocals and adlibs under it, smaller, lighter and fainter.
+class LyricVoicesText extends StatelessWidget {
+  const LyricVoicesText(this.voices, {super.key, this.textAlign, this.backingScale = 0.62});
+  final LyricVoices voices;
+  final TextAlign? textAlign;
+
+  /// Backing vocals' size against the lead's.
+  final double backingScale;
+
+  /// [style] made into the backing vocals' style.
+  static TextStyle backingStyle(TextStyle style, double scale) {
+    final color = style.color ?? SonarColors.textPrimary;
+    return style.copyWith(
+      // Never so small it can't be read, as in the desktop's narrow panel.
+      fontSize: math.max((style.fontSize ?? 24) * scale, 13),
+      fontWeight: FontWeight.w600,
+      fontVariations: const [FontVariation.weight(600)],
+      color: color.withValues(alpha: color.a * 0.72),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = DefaultTextStyle.of(context).style;
+    final center = textAlign == TextAlign.center;
+    final lead = voices.lead, backing = voices.backing;
+    if (backing.isEmpty) return Text(lead, textAlign: textAlign, style: style);
+    final adlibs = Text(
+      backing,
+      key: const ValueKey('backing'),
+      textAlign: textAlign,
+      style: backingStyle(style, backingScale),
+    );
+    if (lead.isEmpty) return adlibs;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        Text(lead, textAlign: textAlign, style: style),
+        Padding(padding: const EdgeInsets.only(top: 2), child: adlibs),
+      ],
     );
   }
 }

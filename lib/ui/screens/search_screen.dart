@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/subsonic/models.dart';
 import '../../state/providers.dart';
 import '../../state/soulbeet_providers.dart';
+import '../guided_tour.dart';
 import '../widgets/common.dart';
 import '../widgets/media_tiles.dart';
 import 'genre_screen.dart';
@@ -109,10 +110,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   Expanded(child: Text('Search', style: Theme.of(context).textTheme.headlineMedium)),
                   if (ref.watch(soulbeetAvailableProvider)) ...[
                     const DownloadsButton(),
-                    TextButton.icon(
-                      onPressed: () => context.openGetMusic(query: _query.isEmpty ? null : _query),
-                      icon: const Icon(Icons.travel_explore_rounded),
-                      label: const Text('Get music'),
+                    TourTarget(
+                      'get-music',
+                      child: TextButton.icon(
+                        onPressed: () => context.openGetMusic(query: _query.isEmpty ? null : _query),
+                        icon: const Icon(Icons.travel_explore_rounded),
+                        label: const Text('Get music'),
+                      ),
                     ),
                   ],
                 ],

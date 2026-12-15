@@ -114,11 +114,11 @@ class FakeLibrary {
 
   static const lrc = [
     (0, 'Paper boats on a silver line'),
-    (6, 'Folded from the letters I never sent'),
+    (6, 'Folded from the letters (letters) I never sent'),
     (12, 'Carry them out where the harbour bends'),
-    (18, 'Let the low tide read them aloud'),
+    (18, 'Let the low tide read them aloud (read them aloud)'),
     (24, ''),
-    (28, 'And if the water keeps them'),
+    (28, '(Oh, if the water keeps them)'),
     (33, 'I will learn to keep the quiet'),
     (39, 'Paper boats on a silver line'),
     (45, 'Every one a little lighter'),

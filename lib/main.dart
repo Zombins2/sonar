@@ -16,6 +16,7 @@ import 'downloads/download_manager.dart';
 import 'state/providers.dart';
 import 'state/soulbeet_providers.dart';
 import 'ui/desktop_shortcuts.dart';
+import 'ui/guided_tour.dart';
 import 'ui/screens/search_screen.dart';
 import 'ui/shell/desktop_shell.dart';
 import 'ui/tv_popup_focus.dart';
@@ -84,6 +85,16 @@ class _SonarAppState extends ConsumerState<SonarApp> {
       handler.setClient(client);
       downloads.client = client;
       downloads.precacheCover = client == null ? null : (art) => precacheCoverArt(client, art);
+      downloads.saveLyrics = client == null
+          ? null
+          : (song) => saveLyricsForDownload(
+              client,
+              ref.read(dbProvider),
+              ref.read(lrclibProvider),
+              song,
+              online: ref.read(settingsProvider).onlineLyrics,
+            );
+      if (client != null) downloads.saveMissingLyrics().ignore();
     }, fireImmediately: true);
     ref.listenManual(settingsProvider, (_, s) {
       handler.bitrateResolver = () => resolveBitrate(s);
@@ -152,13 +163,17 @@ class _SonarAppState extends ConsumerState<SonarApp> {
     theme: buildSonarTheme(),
     themeMode: ThemeMode.dark,
     scrollBehavior: const _SonarScrollBehavior(),
-    builder: isDesktopPlatform
-        ? (context, child) => DesktopShortcuts(
-            onShortcut: _shortcut,
-            applies: (s) => shortcutApplies(s, tv: onTv, panelOpen: ref.read(desktopPanelProvider) != null),
-            child: TvPopupFocus(child: child!),
-          )
-        : null,
+    // The guided tour sits over everything, outside the player's shortcuts
+    // so its keys stay its own.
+    builder: (context, child) => GuidedTourLayer(
+      child: isDesktopPlatform
+          ? DesktopShortcuts(
+              onShortcut: _shortcut,
+              applies: (s) => shortcutApplies(s, tv: onTv, panelOpen: ref.read(desktopPanelProvider) != null),
+              child: TvPopupFocus(child: child!),
+            )
+          : child!,
+    ),
     routerConfig: ref.watch(routerProvider),
   );
 }

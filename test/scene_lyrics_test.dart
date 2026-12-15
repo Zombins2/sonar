@@ -33,6 +33,7 @@ void main() {
     SceneStyle style, {
     bool synced = true,
     Duration at = const Duration(seconds: 7),
+    List<LyricLine> lines = _lines,
   }) async {
     // Broadcast: closing it finishes even when nothing listens any more.
     final position = StreamController<PositionData>.broadcast();
@@ -40,7 +41,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          currentLyricsProvider.overrideWith((_) => AsyncData(Lyrics(synced: synced, lines: _lines))),
+          currentLyricsProvider.overrideWith((_) => AsyncData(Lyrics(synced: synced, lines: lines))),
           positionProvider.overrideWith((_) => position.stream),
         ],
         child: MaterialApp(
@@ -159,6 +160,43 @@ void main() {
       expect(shown(tester, find.byKey(const ValueKey('next-1'))), closeTo(1, 0.01));
     });
   }
+
+  const sung = [
+    LyricLine('We come from Trench Town (Trench Town)', Duration(seconds: 2)),
+    LyricLine('(Sweet music)', Duration(seconds: 6)),
+    LyricLine('Free the people (with music)', Duration(seconds: 10)),
+  ];
+
+  testWidgets('the line being sung shows its adlibs under it, smaller; the lines around it hide theirs', (
+    tester,
+  ) async {
+    await pump(tester, SceneStyle.aurora, lines: sung, at: const Duration(seconds: 3));
+    final lead = styleOf(tester, 'We come from Trench Town');
+    final backing = styleOf(tester, 'Trench Town');
+    expect(backing.fontSize, lessThan(lead.fontSize! * 0.6));
+    expect(backing.color!.a, lessThan(lead.color!.a));
+    expect(
+      tester.getTopLeft(find.text('Trench Town')).dy,
+      greaterThan(tester.getBottomLeft(find.text('We come from Trench Town')).dy - 1),
+    );
+    // The next line is all backing vocals, so it shows them.
+    expect(find.text('Sweet music'), findsOneWidget);
+  });
+
+  testWidgets('a faint line around the one being sung hides its adlibs', (tester) async {
+    await pump(tester, SceneStyle.aurora, lines: sung, at: const Duration(seconds: 7));
+    expect(find.text('Free the people'), findsOneWidget, reason: 'the next line, faint');
+    expect(find.text('with music'), findsNothing);
+    expect(find.text('Sweet music'), findsOneWidget);
+  });
+
+  testWidgets('untimed lyrics show adlibs under their line too', (tester) async {
+    await pump(tester, SceneStyle.aurora, synced: false, lines: sung);
+    final lead = styleOf(tester, 'Free the people');
+    final backing = styleOf(tester, 'with music');
+    expect(backing.fontSize, lessThan(lead.fontSize!));
+    expect(find.textContaining('('), findsNothing);
+  });
 
   testWidgets('untimed lyrics scroll as before', (tester) async {
     await pump(tester, SceneStyle.aurora, synced: false);

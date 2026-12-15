@@ -38,7 +38,9 @@ class SceneLyrics extends ConsumerWidget {
     final i = lineAt(lyrics.lines, position);
     final look = LyricLook.of(style, palette);
     final lines = lyrics.lines;
-    Widget line(int at, TextStyle textStyle, {Key? key}) {
+    // The line being sung shows its adlibs under it; the faint lines around
+    // it only show them when the backing singers have the whole line.
+    Widget line(int at, TextStyle textStyle, {Key? key, bool adlibs = false}) {
       if (at < 0 || at >= lines.length) return SizedBox(key: key, height: textStyle.fontSize);
       final text = lines[at].text;
       if (text.isEmpty) {
@@ -51,7 +53,15 @@ class SceneLyrics extends ConsumerWidget {
           shadows: textStyle.shadows,
         );
       }
-      return Text(text, key: key, textAlign: TextAlign.center, style: textStyle);
+      final voices = lyrics.voices[at];
+      final shown = adlibs || voices.lead.isEmpty ? voices : LyricVoices(voices.lead);
+      return DefaultTextStyle(
+        key: key,
+        style: textStyle,
+        textAlign: TextAlign.center,
+        // The faint lines are small already: their backing vocals barely shrink.
+        child: LyricVoicesText(shown, textAlign: TextAlign.center, backingScale: adlibs ? 0.5 : 0.85),
+      );
     }
 
     return Center(
@@ -60,7 +70,7 @@ class SceneLyrics extends ConsumerWidget {
         children: [
           _handoff(line(i - 1, look.around, key: ValueKey('before-$i')), _aroundFor, _fadeIn),
           const SizedBox(height: 28),
-          _handoff(look.paint(line(i, look.current, key: ValueKey('now-$i'))), look.duration, look.enter),
+          _handoff(look.paint(line(i, look.current, key: ValueKey('now-$i'), adlibs: true)), look.duration, look.enter),
           const SizedBox(height: 28),
           _handoff(line(i + 1, look.around, key: ValueKey('next-$i')), _aroundFor, _fadeIn),
         ],

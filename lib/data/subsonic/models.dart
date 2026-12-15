@@ -347,6 +347,83 @@ class LyricLine {
   final Duration? start;
 }
 
+/// A lyric line split into what the lead sings and the backing vocals or
+/// adlibs, which lyric sites write in brackets: "We come from Trench Town
+/// (Trench Town)". Either may be empty; a line sung only by the backing
+/// singers has no [lead].
+class LyricVoices {
+  const LyricVoices(this.lead, [this.backing = '']);
+  final String lead;
+  final String backing;
+
+  /// The parts of one line, and whether its last bracket is still open at the end.
+  static (LyricVoices, bool) _split(String text, {required bool open}) {
+    final leads = <String>[], backing = <String>[];
+    final buf = StringBuffer();
+    var depth = open ? 1 : 0;
+    void flush(List<String> into) {
+      into.add(buf.toString());
+      buf.clear();
+    }
+
+    for (final c in text.split('')) {
+      if (c == '(') {
+        if (depth == 0) flush(leads);
+        depth++;
+      } else if (c == ')') {
+        if (depth == 0) continue; // A stray closing bracket.
+        if (--depth == 0) flush(backing);
+      } else {
+        buf.write(c);
+      }
+    }
+    flush(depth > 0 ? backing : leads);
+    final lead = _tidy(leads.join(' '));
+    final adlibs = backing.map(_tidyAdlib).where((b) => b.isNotEmpty).join(' · ');
+    return (LyricVoices(lead, adlibs), depth > 0);
+  }
+
+  static final _spaces = RegExp(r'\s+');
+  static final _beforeMark = RegExp(r'\s+([,.;:!?])');
+  static final _markRun = RegExp(r'([,;:])[\s,;:]*[,;:]');
+  static final _edges = RegExp(r'^[\s,;:.\-–—]+|[\s\-–—]+$');
+  static final _adlibEdges = RegExp(r'^[\s,;:.\-–—]+|[\s,;:\-–—]+$');
+  static final _wordy = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+  /// What's left once the brackets are out: no doubled spaces, no comma left
+  /// dangling where an adlib was, nothing if only punctuation remains.
+  static String _tidy(String s) {
+    final t = s
+        .replaceAll(_spaces, ' ')
+        .replaceAllMapped(_beforeMark, (m) => m[1]!)
+        .replaceAllMapped(_markRun, (m) => m[1]!)
+        .replaceAll(_edges, '');
+    return _wordy.hasMatch(t) ? t : '';
+  }
+
+  static String _tidyAdlib(String s) {
+    final t = s.replaceAll(_spaces, ' ').replaceAll(_adlibEdges, '');
+    return _wordy.hasMatch(t) ? t : '';
+  }
+
+  /// Splits every line. A bracket left open at the end of a line carries on
+  /// into the next only when that line closes it before opening another, so
+  /// a stray bracket can't turn the rest of a song into backing vocals.
+  static List<LyricVoices> of(List<LyricLine> lines) {
+    final out = <LyricVoices>[];
+    var open = false;
+    for (final line in lines) {
+      final text = line.text;
+      final close = text.indexOf(')');
+      final carry = open && close >= 0 && (!text.contains('(') || close < text.indexOf('('));
+      final (voices, endsOpen) = _split(text, open: carry);
+      out.add(voices);
+      open = endsOpen;
+    }
+    return out;
+  }
+}
+
 class Lyrics {
   const Lyrics({required this.synced, required this.lines, this.credit});
   final bool synced;
@@ -354,6 +431,47 @@ class Lyrics {
 
   /// Where they came from, when that's not the user's own server.
   final String? credit;
+
+  static final _voices = Expando<List<LyricVoices>>('voices');
+
+  /// [lines] split into lead and backing vocals, worked out once.
+  List<LyricVoices> get voices => _voices[this] ??= LyricVoices.of(lines);
+
+  Json toJson() => {
+    'synced': synced,
+    'credit': ?credit,
+    'lines': [
+      for (final l in lines) {'text': l.text, 'ms': ?l.start?.inMilliseconds},
+    ],
+  };
+
+  /// What [toJson] saved; null for anything else.
+  static Lyrics? fromJson(Object? j) {
+    if (j is! Map || j['lines'] is! List) return null;
+    final lines = [
+      for (final l in j['lines'] as List)
+        if (l is Map && l['text'] is String)
+          LyricLine(l['text'] as String, l['ms'] is int ? Duration(milliseconds: l['ms'] as int) : null),
+    ];
+    if (lines.isEmpty) return null;
+    return Lyrics(
+      synced: j['synced'] == true,
+      lines: lines,
+      credit: j['credit'] is String ? j['credit'] as String : null,
+    );
+  }
+
+  /// Plain text, one line per line. Null when there's nothing in it.
+  static Lyrics? fromPlain(String text, {String? credit}) {
+    final lines = text.split(RegExp(r'\r?\n')).map((l) => LyricLine(l.trim())).toList();
+    while (lines.isNotEmpty && lines.first.text.isEmpty) {
+      lines.removeAt(0);
+    }
+    while (lines.isNotEmpty && lines.last.text.isEmpty) {
+      lines.removeLast();
+    }
+    return lines.isEmpty ? null : Lyrics(synced: false, lines: lines, credit: credit);
+  }
 
   static final _lrcStamp = RegExp(r'\[(\d+):(\d{1,2}(?:[.:]\d{1,3})?)\]');
   static final _wordStamp = RegExp(r'<\d+:\d{1,2}(?:[.:]\d{1,3})?>');

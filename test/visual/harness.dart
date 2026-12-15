@@ -28,6 +28,7 @@ import 'package:sonar/state/mix_providers.dart';
 import 'package:sonar/state/providers.dart';
 import 'package:sonar/state/soulbeet_providers.dart';
 import 'package:sonar/ui/screens/settings_screen.dart' show cacheSizeProvider;
+import 'package:sonar/ui/guided_tour.dart';
 import 'package:sonar/ui/tv_popup_focus.dart';
 import 'package:sonar/ui/widgets/cover_art.dart';
 
@@ -170,6 +171,7 @@ Future<Harness> pumpSonar(
   double devicePixelRatio = 2.625,
   FakeViewPadding padding = const FakeViewPadding(top: 63, bottom: 42),
   List<Override> Function(SonarAudioHandler handler)? extra,
+  bool tourSeen = true,
 }) async {
   await _loadFonts();
   tester.view
@@ -189,6 +191,8 @@ Future<Harness> pumpSonar(
   };
   final db = AppDatabase(NativeDatabase.memory());
   final handler = SonarAudioHandler(db);
+  // The feature tour opens by itself on a new device; it has its own renders.
+  if (tourSeen) await markTourSeen(db);
   final downloads = DownloadManager(db);
   final adapter = FakeLibraryAdapter();
   final client = SubsonicClient(_creds, dio: Dio()..httpClientAdapter = adapter);
@@ -237,7 +241,7 @@ Future<Harness> pumpSonar(
             debugShowCheckedModeBanner: false,
             theme: buildSonarTheme(),
             // As in main.dart (it does nothing off the TV).
-            builder: (_, child) => TvPopupFocus(child: child!),
+            builder: (_, child) => GuidedTourLayer(child: TvPopupFocus(child: child!)),
             routerConfig: ref.watch(routerProvider),
           ),
         ),

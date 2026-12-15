@@ -16,6 +16,7 @@ import '../../data/subsonic/subsonic_client.dart';
 import '../../state/providers.dart';
 import '../../state/soulbeet_providers.dart';
 import '../desktop_shortcuts.dart';
+import '../guided_tour.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_art.dart';
 
@@ -223,6 +224,13 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ],
       const _Header('About'),
+      ListTile(
+        key: const ValueKey('tour-again'),
+        leading: const Icon(Icons.tour_outlined),
+        title: const Text('Feature tour'),
+        subtitle: const Text('A walk around Sonar, pointing out where things are'),
+        onTap: () => startGuidedTour(ref, context),
+      ),
       const ListTile(
         leading: Icon(Icons.graphic_eq_rounded),
         title: Text('Sonar'),

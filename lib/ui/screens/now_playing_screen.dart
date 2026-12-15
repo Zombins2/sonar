@@ -11,6 +11,7 @@ import '../../core/nav.dart';
 import '../../core/platform.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
+import '../guided_tour.dart';
 import '../shell/mini_player.dart';
 import '../widgets/common.dart';
 import '../widgets/cover_art.dart';
@@ -975,19 +976,22 @@ class _BottomRow extends ConsumerWidget {
     final lyrics = ref.watch(currentLyricsProvider).valueOrNull;
     return Row(
       children: [
-        AnimatedOpacity(
-          opacity: lyrics == null ? 0 : 1,
-          duration: SonarMotion.fast,
-          child: IconButton(
-            tooltip: lyrics?.synced == true ? 'Lyrics (synced)' : 'Lyrics',
-            icon: Icon(lyrics?.synced == true ? Icons.lyrics_rounded : Icons.lyrics_outlined),
-            onPressed: lyrics == null ? null : () => showLyrics(context),
+        TourTarget(
+          'lyrics',
+          child: AnimatedOpacity(
+            opacity: lyrics == null ? 0 : 1,
+            duration: SonarMotion.fast,
+            child: IconButton(
+              tooltip: lyrics?.synced == true ? 'Lyrics (synced)' : 'Lyrics',
+              icon: Icon(lyrics?.synced == true ? Icons.lyrics_rounded : Icons.lyrics_outlined),
+              onPressed: lyrics == null ? null : () => showLyrics(context),
+            ),
           ),
         ),
         const Spacer(),
         const _SleepButton(),
         const Spacer(),
-        const DeviceButton(size: 24),
+        const TourTarget('devices', child: DeviceButton(size: 24)),
         IconButton(tooltip: 'Queue', icon: const Icon(Icons.queue_music_rounded), onPressed: context.openQueue),
       ],
     );

@@ -11,6 +11,8 @@ import '../../core/nav.dart';
 import '../../core/platform.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
+import '../../state/soulbeet_providers.dart';
+import '../guided_tour.dart';
 import '../widgets/common.dart';
 import '../widgets/handoff_banner.dart';
 import 'desktop_shell.dart';
@@ -45,6 +47,20 @@ class _AppShellState extends ConsumerState<AppShell> {
     _playerErrors = ref.read(audioHandlerProvider).errors.listen((m) {
       if (mounted) showSnack(context, m);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeTour());
+  }
+
+  /// The guided tour, the first time this device gets here. Noted as seen
+  /// before it starts, so it never comes back by itself, even if the app is
+  /// closed halfway through. Waits briefly to learn whether Get music is
+  /// there, which has a stop of its own.
+  Future<void> _maybeTour() async {
+    if (!await ref.read(tourDueProvider.future) || !mounted) return;
+    await markTourSeen(ref.read(dbProvider));
+    try {
+      await ref.read(soulbeetHealthProvider.future).timeout(const Duration(seconds: 3));
+    } catch (_) {}
+    if (mounted) startGuidedTour(ref, context);
   }
 
   @override
@@ -120,7 +136,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const HandoffBanner(),
-                  const MiniPlayer(),
+                  const TourTarget('mini-player', child: MiniPlayer()),
                   NavigationBar(
                     height: 64,
                     backgroundColor: Colors.transparent,
@@ -134,20 +150,29 @@ class _AppShellState extends ConsumerState<AppShell> {
                       widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
                     },
                     destinations: const [
-                      NavigationDestination(
-                        icon: Icon(Icons.home_outlined, color: SonarColors.textSecondary),
-                        selectedIcon: Icon(Icons.home_rounded, color: SonarColors.textPrimary),
-                        label: 'Home',
+                      TourTarget(
+                        'nav-home',
+                        child: NavigationDestination(
+                          icon: Icon(Icons.home_outlined, color: SonarColors.textSecondary),
+                          selectedIcon: Icon(Icons.home_rounded, color: SonarColors.textPrimary),
+                          label: 'Home',
+                        ),
                       ),
-                      NavigationDestination(
-                        icon: Icon(Icons.search_rounded, color: SonarColors.textSecondary),
-                        selectedIcon: Icon(Icons.manage_search_rounded, color: SonarColors.textPrimary),
-                        label: 'Search',
+                      TourTarget(
+                        'nav-search',
+                        child: NavigationDestination(
+                          icon: Icon(Icons.search_rounded, color: SonarColors.textSecondary),
+                          selectedIcon: Icon(Icons.manage_search_rounded, color: SonarColors.textPrimary),
+                          label: 'Search',
+                        ),
                       ),
-                      NavigationDestination(
-                        icon: Icon(Icons.library_music_outlined, color: SonarColors.textSecondary),
-                        selectedIcon: Icon(Icons.library_music_rounded, color: SonarColors.textPrimary),
-                        label: 'Library',
+                      TourTarget(
+                        'nav-library',
+                        child: NavigationDestination(
+                          icon: Icon(Icons.library_music_outlined, color: SonarColors.textSecondary),
+                          selectedIcon: Icon(Icons.library_music_rounded, color: SonarColors.textPrimary),
+                          label: 'Library',
+                        ),
                       ),
                     ],
                   ),

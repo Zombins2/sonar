@@ -37,3 +37,7 @@ musicbrainz:
 replaygain:
   backend: ffmpeg
   overwrite: yes
+# Time-stamped lyrics from LRCLIB when it has them, so Sonar can follow along
+# with the song; plain text otherwise.
+lyrics:
+  synced: yes

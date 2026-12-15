@@ -12,6 +12,7 @@ import '../../core/platform.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
 import '../../state/soulbeet_providers.dart';
+import '../guided_tour.dart';
 import '../screens/lyrics_sheet.dart';
 import '../screens/queue_screen.dart';
 import '../widgets/common.dart';
@@ -175,12 +176,15 @@ class _Sidebar extends ConsumerWidget {
     Widget nav(int i, IconData icon, IconData selected, String label) {
       final current = shell.currentIndex == i;
       final on = current && !inSettings && !inGetMusic && !inDiscover;
-      return _SideItem(
-        icon: on ? selected : icon,
-        label: label,
-        selected: on,
-        // Clicking the open section again returns it to its first page.
-        onTap: () => shell.goBranch(i, initialLocation: current),
+      return TourTarget(
+        'nav-${label.toLowerCase()}',
+        child: _SideItem(
+          icon: on ? selected : icon,
+          label: label,
+          selected: on,
+          // Clicking the open section again returns it to its first page.
+          onTap: () => shell.goBranch(i, initialLocation: current),
+        ),
       );
     }
 
@@ -201,29 +205,35 @@ class _Sidebar extends ConsumerWidget {
         nav(1, Icons.search_rounded, Icons.manage_search_rounded, 'Search'),
         nav(2, Icons.library_music_outlined, Icons.library_music_rounded, 'Library'),
         if (getMusic)
-          _SideItem(
-            leading: Badge(
-              isLabelVisible: downloading > 0,
-              label: Text('$downloading'),
-              backgroundColor: SonarColors.accentDefault,
-              textColor: Colors.black,
-              child: Icon(
-                inGetMusic ? Icons.travel_explore_rounded : Icons.travel_explore_outlined,
-                color: inGetMusic ? SonarColors.textPrimary : SonarColors.textSecondary,
+          TourTarget(
+            'get-music',
+            child: _SideItem(
+              leading: Badge(
+                isLabelVisible: downloading > 0,
+                label: Text('$downloading'),
+                backgroundColor: SonarColors.accentDefault,
+                textColor: Colors.black,
+                child: Icon(
+                  inGetMusic ? Icons.travel_explore_rounded : Icons.travel_explore_outlined,
+                  color: inGetMusic ? SonarColors.textPrimary : SonarColors.textSecondary,
+                ),
               ),
+              label: 'Get music',
+              selected: inGetMusic,
+              onTap: () {
+                if (!inGetMusic) context.openGetMusic();
+              },
             ),
-            label: 'Get music',
-            selected: inGetMusic,
-            onTap: () {
-              if (!inGetMusic) context.openGetMusic();
-            },
           ),
         if (discover)
-          _SideItem(
-            icon: inDiscover ? Icons.explore_rounded : Icons.explore_outlined,
-            label: 'Discover',
-            selected: inDiscover,
-            onTap: () => context.openDiscover(),
+          TourTarget(
+            'discover',
+            child: _SideItem(
+              icon: inDiscover ? Icons.explore_rounded : Icons.explore_outlined,
+              label: 'Discover',
+              selected: inDiscover,
+              onTap: () => context.openDiscover(),
+            ),
           ),
         const Padding(padding: EdgeInsets.fromLTRB(20, 20, 20, 8), child: Divider(height: 1)),
         Padding(
@@ -247,11 +257,14 @@ class _Sidebar extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: _SideItem(
-            icon: inSettings ? Icons.settings_rounded : Icons.settings_outlined,
-            label: 'Settings',
-            selected: inSettings,
-            onTap: context.openSettings,
+          child: TourTarget(
+            'settings',
+            child: _SideItem(
+              icon: inSettings ? Icons.settings_rounded : Icons.settings_outlined,
+              label: 'Settings',
+              selected: inSettings,
+              onTap: context.openSettings,
+            ),
           ),
         ),
       ],
@@ -615,12 +628,15 @@ class _BarActions extends ConsumerWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        const DeviceButton(size: 20),
-        IconButton(
-          tooltip: 'Lyrics',
-          iconSize: 20,
-          icon: Icon(Icons.lyrics_outlined, color: tint(panel == DesktopPanel.lyrics)),
-          onPressed: enabled && hasLyrics ? () => toggle(DesktopPanel.lyrics) : null,
+        const TourTarget('devices', child: DeviceButton(size: 20)),
+        TourTarget(
+          'lyrics',
+          child: IconButton(
+            tooltip: 'Lyrics',
+            iconSize: 20,
+            icon: Icon(Icons.lyrics_outlined, color: tint(panel == DesktopPanel.lyrics)),
+            onPressed: enabled && hasLyrics ? () => toggle(DesktopPanel.lyrics) : null,
+          ),
         ),
         IconButton(
           tooltip: 'Queue',
@@ -629,12 +645,15 @@ class _BarActions extends ConsumerWidget {
           onPressed: () => toggle(DesktopPanel.queue),
         ),
         if (volume) const _Volume(),
-        IconButton(
-          tooltip: 'Now Playing',
-          focusNode: _nowPlayingButton,
-          iconSize: 20,
-          icon: const Icon(Icons.open_in_full_rounded, color: SonarColors.textSecondary),
-          onPressed: enabled ? context.openNowPlaying : null,
+        TourTarget(
+          'now-playing',
+          child: IconButton(
+            tooltip: 'Now Playing',
+            focusNode: _nowPlayingButton,
+            iconSize: 20,
+            icon: const Icon(Icons.open_in_full_rounded, color: SonarColors.textSecondary),
+            onPressed: enabled ? context.openNowPlaying : null,
+          ),
         ),
       ],
     );

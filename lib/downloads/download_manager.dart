@@ -66,6 +66,16 @@ class DownloadManager extends ChangeNotifier {
   /// Precaches cover art for offline use. Set by the UI layer.
   Future<void> Function(String coverArt)? precacheCover;
 
+  /// Fetches a song's lyrics and keeps them under [lyricsKey], so they show
+  /// offline. Set by the UI layer.
+  Future<void> Function(Song song)? saveLyrics;
+
+  /// Where a downloaded song's lyrics are kept; removed with the song.
+  static String lyricsKey(String songId) => 'lyrics:$songId';
+
+  /// Lyrics are fetched one song at a time, not a whole album at once.
+  Future<void> _lyricsQueue = Future.value();
+
   Map<String, SongDownload> get songs => Map.unmodifiable(_songs);
   List<DownloadedCollection> get collections => _collections.values.toList().reversed.toList();
   DownloadedCollection? collection(String kind, String id) => _collections['$kind:$id'];
@@ -194,6 +204,19 @@ class DownloadManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Saves lyrics for downloads that don't have them yet: songs downloaded
+  /// before lyrics were kept, or whose lookup failed. Runs on the lyrics queue.
+  Future<void> saveMissingLyrics() async {
+    final save = saveLyrics;
+    if (save == null) return;
+    for (final row in await _db.select(_db.downloadedSongs).get()) {
+      if (await _db.getValue(lyricsKey(row.songId)) != null) continue;
+      final song = Song.fromJson((jsonDecode(row.songJson) as Map).cast<String, dynamic>());
+      _lyricsQueue = _lyricsQueue.then((_) => save(song)).catchError((_) {});
+    }
+    await _lyricsQueue;
+  }
+
   /// Retry anything in [songs] that failed or was never queued.
   Future<void> retry(List<Song> songs) => _enqueue(songs);
 
@@ -237,6 +260,11 @@ class DownloadManager extends ChangeNotifier {
       await FileDownloader().enqueueAll(tasks);
       notifyListeners();
     }
+    final save = saveLyrics;
+    if (save == null) return;
+    for (final s in songs.where((s) => tasks.any((t) => t.taskId == s.id))) {
+      _lyricsQueue = _lyricsQueue.then((_) => save(s)).catchError((_) {});
+    }
   }
 
   Future<void> removeCollection(String kind, String sourceId) async {
@@ -250,7 +278,11 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> removeAll() async {
-    await FileDownloader().cancelTasksWithIds(_songs.keys.toList());
+    final ids = _songs.keys.toList();
+    await FileDownloader().cancelTasksWithIds(ids);
+    for (final id in ids) {
+      await _db.removeValue(lyricsKey(id));
+    }
     _songs.clear();
     _filenames.clear();
     _collections.clear();
@@ -273,6 +305,9 @@ class DownloadManager extends ChangeNotifier {
       }
     }
     await (_db.delete(_db.downloadedSongs)..where((t) => t.songId.isIn(ids))).go();
+    for (final id in ids) {
+      await _db.removeValue(lyricsKey(id));
+    }
   }
 
   // ---- Updates from the downloader -------------------------------------------------

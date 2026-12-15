@@ -39,7 +39,9 @@ final downloadManagerProvider = ChangeNotifierProvider<DownloadManager>((_) => t
 /// What the downloads take on disk. Measured again when a song finishes
 /// or is removed, not on every progress tick.
 final downloadBytesProvider = FutureProvider.autoDispose<int>((ref) {
-  ref.watch(downloadManagerProvider.select((dm) => dm.songs.values.where((s) => s.status == DownloadStatus.done).length));
+  ref.watch(
+    downloadManagerProvider.select((dm) => dm.songs.values.where((s) => s.status == DownloadStatus.done).length),
+  );
   return ref.read(downloadManagerProvider).totalBytes();
 });
 
@@ -255,6 +257,21 @@ class SceneSettingNotifier extends Notifier<String> {
 
 final sceneSettingProvider = NotifierProvider<SceneSettingNotifier, String>(SceneSettingNotifier.new);
 
+/// The guided tour (ui/guided_tour.dart) shows once on each device. A newer
+/// [tourVersion] shows it again, for a tour about new things. 2: the guided
+/// tour, replacing a first version made of slides.
+const tourVersion = 2;
+const _kTourSeen = 'tour_seen';
+
+/// Whether this device hasn't seen the current tour yet.
+final tourDueProvider = FutureProvider<bool>((ref) async {
+  final seen = await ref.read(dbProvider).getJson(_kTourSeen);
+  return seen is! int || seen < tourVersion;
+});
+
+/// Notes the tour as seen, so it doesn't open again by itself.
+Future<void> markTourSeen(AppDatabase db) => db.setJson(_kTourSeen, tourVersion);
+
 /// Picks the bitrate cap for whatever network the phone is on right now.
 Future<int> resolveBitrate(StreamSettings s) async {
   final types = await Connectivity().checkConnectivity();
@@ -410,7 +427,10 @@ Future<Lyrics?> resolveLyrics(Future<Lyrics?> Function() server, Future<Lyrics?>
   }
   if (fromServer?.synced == true || online == null) return fromServer;
   try {
-    return await online() ?? fromServer;
+    final found = await online();
+    // Plain text found online is no better than the server's own.
+    if (found == null || (!found.synced && fromServer != null)) return fromServer;
+    return found;
   } catch (_) {
     return fromServer;
   }
@@ -418,27 +438,82 @@ Future<Lyrics?> resolveLyrics(Future<Lyrics?> Function() server, Future<Lyrics?>
 
 final lrclibProvider = Provider((_) => LrclibClient());
 
-/// LRCLIB lookups are kept on the phone: hits for good, misses for a week.
-Future<Lyrics?> _lrclibLyrics(Ref ref, LyricsQuery q) async {
-  final db = ref.read(dbProvider);
+/// LRCLIB lookups are saved on the device, so lyrics found once show offline
+/// and aren't fetched again. Synced ones are kept for good. Plain-only hits
+/// and misses are asked again after [retryAfter] in case LRCLIB has gained
+/// synced lyrics, and a plain hit is still shown if that fails.
+Future<Lyrics?> savedLrclibLyrics(
+  AppDatabase db,
+  LrclibClient lrclib,
+  LyricsQuery q, {
+  DateTime? now,
+  Duration retryAfter = const Duration(days: 7),
+}) async {
+  now ??= DateTime.now();
   final key = 'lrclib:${q.id}';
   final saved = await db.getJson(key);
+  String? plain;
   if (saved is Map) {
     final lrc = saved['lrc'];
     if (lrc is String) return Lyrics.fromLrc(lrc, credit: LrclibClient.credit);
-    final missedAt = DateTime.fromMillisecondsSinceEpoch((saved['missedAt'] as num?)?.toInt() ?? 0);
-    if (DateTime.now().difference(missedAt) < const Duration(days: 7)) return null;
+    plain = saved['plain'] is String ? saved['plain'] as String : null;
+    final at = DateTime.fromMillisecondsSinceEpoch((saved['at'] as num?)?.toInt() ?? 0);
+    // Misses saved before plain text and bare titles were tried (no 'at') are asked again now.
+    if (now.difference(at) < retryAfter) {
+      return plain == null ? null : Lyrics.fromPlain(plain, credit: LrclibClient.credit);
+    }
   }
   if (q.title.isEmpty || q.artist.isEmpty) return null;
-  final lrc = await ref.read(lrclibProvider).findLrc(title: q.title, artist: q.artist, duration: q.duration);
-  await db.setJson(key, lrc == null ? {'missedAt': DateTime.now().millisecondsSinceEpoch} : {'lrc': lrc});
-  return lrc == null ? null : Lyrics.fromLrc(lrc, credit: LrclibClient.credit);
+  final LrclibMatch? match;
+  try {
+    match = await lrclib.find(title: q.title, artist: q.artist, duration: q.duration);
+  } catch (_) {
+    if (plain != null) return Lyrics.fromPlain(plain, credit: LrclibClient.credit);
+    rethrow;
+  }
+  final stamp = now.millisecondsSinceEpoch;
+  await db.setJson(key, switch (match) {
+    LrclibMatch(:final String synced) => {'lrc': synced},
+    LrclibMatch(:final String plain) => {'plain': plain, 'at': stamp},
+    _ => {'at': stamp},
+  });
+  return match?.lyrics;
+}
+
+/// The song's lyrics, from the server or online; offline, the server's last
+/// answer or what was saved when the song was downloaded.
+Future<Lyrics?> loadLyrics(
+  SubsonicClient client,
+  AppDatabase db,
+  LrclibClient lrclib,
+  LyricsQuery q, {
+  required bool online,
+}) async {
+  final found = await resolveLyrics(
+    () => client.getLyrics(q.id),
+    online ? () => savedLrclibLyrics(db, lrclib, q) : null,
+  );
+  return found ?? Lyrics.fromJson(await db.getJson(DownloadManager.lyricsKey(q.id)));
+}
+
+/// Fetches a downloaded song's lyrics and keeps them with the download, so
+/// they show offline even after the app's cache is cleared.
+Future<void> saveLyricsForDownload(
+  SubsonicClient client,
+  AppDatabase db,
+  LrclibClient lrclib,
+  Song song, {
+  required bool online,
+}) async {
+  final q = LyricsQuery(id: song.id, title: song.title, artist: song.artist, duration: song.duration);
+  final found = await loadLyrics(client, db, lrclib, q, online: online);
+  if (found != null) await db.setJson(DownloadManager.lyricsKey(song.id), found.toJson());
 }
 
 final lyricsProvider = FutureProvider.autoDispose.family<Lyrics?, LyricsQuery>((ref, q) {
   final client = requireClient(ref);
   final online = ref.watch(settingsProvider.select((s) => s.onlineLyrics));
-  return resolveLyrics(() => client.getLyrics(q.id), online ? () => _lrclibLyrics(ref, q) : null);
+  return loadLyrics(client, ref.read(dbProvider), ref.read(lrclibProvider), q, online: online);
 });
 
 /// Lyrics for whatever is playing right now.

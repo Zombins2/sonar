@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +11,25 @@ import 'package:sonar/data/subsonic/subsonic_client.dart';
 import 'package:sonar/state/providers.dart';
 import 'package:sonar/ui/widgets/track_swipe.dart';
 
-import 'support/fake_server.dart';
+
+/// Answers every LRCLIB request with what [reply] gives for its address.
+class _LrclibFake implements HttpClientAdapter {
+  _LrclibFake(this.reply);
+  final List<Object> Function(Uri uri) reply;
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async =>
+      ResponseBody.fromString(
+        jsonEncode(reply(options.uri)),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   group('queueInsertIndex', () {
@@ -53,40 +74,82 @@ void main() {
   });
 
   group('LrclibClient', () {
-    Map<String, Object> hit(double seconds, {String? lrc, bool instrumental = false}) => {
+    Map<String, Object> hit(double seconds, {String? lrc, String? plain, bool instrumental = false}) => {
       'trackName': 'Mix Up, Mix Up',
       'duration': seconds,
       'instrumental': instrumental,
       'syncedLyrics': ?lrc,
+      'plainLyrics': ?plain,
     };
 
-    LrclibClient lrclib(List<Object> results) => LrclibClient(
-      dio: Dio(BaseOptions(baseUrl: 'https://lrclib.net'))..httpClientAdapter = FakeAdapter({'search': results}),
-    );
+    /// LRCLIB answering [byFields] to a title + artist search and [byText] to
+    /// a free-text one.
+    (LrclibClient, List<Uri>) lrclib(List<Object> byFields, [List<Object> byText = const []]) {
+      final asked = <Uri>[];
+      final client = LrclibClient(
+        dio: Dio(BaseOptions(baseUrl: 'https://lrclib.net'))
+          ..httpClientAdapter = _LrclibFake((uri) {
+            asked.add(uri);
+            return uri.queryParameters.containsKey('q') ? byText : byFields;
+          }),
+      );
+      return (client, asked);
+    }
+
+    Future<LrclibMatch?> find(LrclibClient c, {String title = 'Mix Up, Mix Up', String artist = 'Bob Marley'}) =>
+        c.find(title: title, artist: artist, duration: const Duration(milliseconds: 302640));
 
     test('picks the synced result whose length matches the file', () async {
-      final client = lrclib([
+      final (client, _) = lrclib([
         hit(287, lrc: '[00:01.00] single edit'),
-        hit(302, lrc: null), // plain only
+        hit(302, plain: 'plain only'),
         hit(303, lrc: '[00:01.00] album cut'),
         hit(302.5, instrumental: true, lrc: '[00:01.00] instrumental'),
       ]);
-      final lrc = await client.findLrc(
-        title: 'Mix Up, Mix Up',
-        artist: 'Bob Marley',
-        duration: const Duration(milliseconds: 302640),
-      );
-      expect(lrc, '[00:01.00] album cut');
+      expect((await find(client))!.synced, '[00:01.00] album cut');
     });
 
     test('rejects matches from a different-length recording', () async {
-      final client = lrclib([hit(287, lrc: '[00:01.00] single edit')]);
-      final lrc = await client.findLrc(
-        title: 'Mix Up, Mix Up',
-        artist: 'Bob Marley',
-        duration: const Duration(milliseconds: 302640),
-      );
-      expect(lrc, isNull);
+      final (client, _) = lrclib([hit(287, lrc: '[00:01.00] single edit', plain: 'single edit')]);
+      expect(await find(client), isNull);
+    });
+
+    test('takes plain text when no synced lyrics fit', () async {
+      final (client, _) = lrclib([hit(287, lrc: '[00:01.00] single edit'), hit(302, plain: 'the words\nmore')]);
+      final match = (await find(client))!;
+      expect(match.synced, isNull);
+      expect(match.lyrics!.synced, isFalse);
+      expect(match.lyrics!.lines.map((l) => l.text), ['the words', 'more']);
+      expect(match.lyrics!.credit, 'LRCLIB');
+    });
+
+    test('searches by free text with the bare title when the fields find nothing synced', () async {
+      final (client, asked) = lrclib([hit(302, plain: 'plain')], [hit(303, lrc: '[00:01.00] found')]);
+      final match = await find(client, title: 'Yikes (feat. Someone)', artist: 'Ye & Friends');
+      expect(match!.synced, '[00:01.00] found');
+      expect(asked.last.queryParameters['q'], 'Ye Yikes');
+    });
+
+    test('keeps the first plain hit when the free-text search has nothing synced either', () async {
+      final (client, asked) = lrclib([hit(302, plain: 'first')], [hit(302, plain: 'second')]);
+      expect((await find(client))!.plain, 'first');
+      expect(asked, hasLength(2));
+    });
+
+    test('asks once when the fields find synced lyrics', () async {
+      final (client, asked) = lrclib([hit(302, lrc: '[00:01.00] here')], [hit(302, lrc: '[00:01.00] not asked')]);
+      expect((await find(client))!.synced, '[00:01.00] here');
+      expect(asked, hasLength(1));
+    });
+
+    test('bare titles and lead artists', () {
+      expect(LrclibClient.bareTitle('No Sympathy (remastered 2001)'), 'No Sympathy');
+      expect(LrclibClient.bareTitle('Witness feat. WHATUPRG & Anike'), 'Witness');
+      expect(LrclibClient.bareTitle('Exodus - 2013 Remaster'), 'Exodus');
+      expect(LrclibClient.bareTitle('(Feat. only)'), '(Feat. only)');
+      expect(LrclibClient.leadArtist('Bob Marley & The Wailers'), 'Bob Marley');
+      expect(LrclibClient.leadArtist('nobigdyl. feat. Sarah Juers'), 'nobigdyl.');
+      expect(LrclibClient.leadArtist('Ye'), 'Ye');
     });
   });
 
@@ -130,6 +193,12 @@ void main() {
 
     test('stays with the server when the online lookup is off', () async {
       expect(await resolveLyrics(() async => plain, null), same(plain));
+    });
+
+    test("plain text online doesn't replace the server's own, but fills in for none", () async {
+      const onlinePlain = Lyrics(synced: false, lines: [LyricLine('online')], credit: 'LRCLIB');
+      expect(await resolveLyrics(() async => plain, () async => onlinePlain), same(plain));
+      expect(await resolveLyrics(() async => null, () async => onlinePlain), same(onlinePlain));
     });
   });
 
