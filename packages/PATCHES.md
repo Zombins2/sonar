@@ -32,6 +32,9 @@ not copies: they're Sonar's own (see the end of this file).
   (Shown by the real run: without it, clicking track 2 played track 1.)
 - **Long start positions**: `initialPosition`/`initialIndex` were read with
   `get_if<int>`, which silently ignored 64-bit values (positions past ~35 min).
+- **No player cleanup at exit**: the global player list is never destroyed.
+  Tearing it down at process exit called into Windows' media services after they
+  were gone and crashed in `Windows.Media.dll` on close.
 
 ## audio_service_win 0.0.3 (HemantKArya, MIT)
 
@@ -42,6 +45,8 @@ not copies: they're Sonar's own (see the end of this file).
   presses reach `ButtonPressed` instead of being handled by Windows.
 - **Thumbnail**: an http(s) cover is set directly (it's only a reference)
   instead of from a detached thread racing `ClearAll()`; a null cover is skipped.
+- **No media cleanup at exit**: the global player, media controls and display
+  updater are never destroyed, for the same reason as the player list above.
 
 ## flutter_secure_storage_windows 4.2.2 (mogol, BSD-3-Clause)
 

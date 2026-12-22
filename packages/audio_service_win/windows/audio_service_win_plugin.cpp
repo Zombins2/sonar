@@ -27,9 +27,12 @@
 #define SONAR_MAIN_THREAD_MESSAGE L"SonarAudioServiceWinMainThread"
 #include "main_thread.hpp"
 
-static winrt::Windows::Media::Playback::MediaPlayer mediaPlayer{nullptr};
-static winrt::Windows::Media::SystemMediaTransportControls smtc{nullptr};
-static winrt::Windows::Media::SystemMediaTransportControlsDisplayUpdater updater{nullptr};
+// Sonar patch: never destroyed at exit. Plain globals are released after Windows'
+// media services are gone, which can crash the app on close. (::new because
+// C++/WinRT types delete their own operator new.)
+static auto &mediaPlayer = *::new winrt::Windows::Media::Playback::MediaPlayer{nullptr};
+static auto &smtc = *::new winrt::Windows::Media::SystemMediaTransportControls{nullptr};
+static auto &updater = *::new winrt::Windows::Media::SystemMediaTransportControlsDisplayUpdater{nullptr};
 static std::unique_ptr<flutter::MethodChannel<>> channel;
 static std::string appId;
 

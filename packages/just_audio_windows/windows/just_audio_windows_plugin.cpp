@@ -21,7 +21,11 @@ using flutter::EncodableValue;
 namespace {
 
 // static std::unordered_map<std::string, AudioPlayer> players;
-std::vector<std::unique_ptr<AudioPlayer>> players_;
+// Sonar patch: never destroyed at exit. A plain global is torn down after
+// Windows' media services are gone, and ~AudioPlayer then crashed inside
+// Windows.Media.dll on close. Players are still disposed normally while running.
+std::vector<std::unique_ptr<AudioPlayer>>& players_ =
+    *new std::vector<std::unique_ptr<AudioPlayer>>();
 
 class JustAudioWindowsPlugin : public flutter::Plugin {
  public:
