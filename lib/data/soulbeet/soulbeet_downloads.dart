@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'download_server.dart';
 import 'soulbeet_client.dart';
 import 'soulbeet_models.dart';
 import 'source_pick.dart';
@@ -36,6 +37,7 @@ class AlbumDownload {
     this.releaseId,
     this.songs = const [],
     this.forDiscover = false,
+    this.onServer = false,
     DateTime? started,
   }) : _label = label,
        started = started ?? DateTime.now();
@@ -50,8 +52,18 @@ class AlbumDownload {
     DateTime? started,
     this.songs = const [],
     this.forDiscover = false,
+    this.onServer = false,
   }) : _label = label,
        started = started ?? DateTime.now();
+
+  /// Run by the home server ([DownloadServer]): it goes on with the app closed.
+  final bool onServer;
+
+  /// The server knows about it (or never will).
+  bool handedOver = false;
+
+  /// Sharers who were asked and didn't answer, before [source].
+  int noAnswer = 0;
 
   /// Downloaded into Discover, to try before keeping (docs/DISCOVER_PLAN.md).
   final bool forDiscover;
@@ -134,6 +146,7 @@ class AlbumDownload {
 class SoulbeetDownloads extends ChangeNotifier {
   SoulbeetDownloads({
     required this.client,
+    this.server,
     this.rescan,
     this.findInLibrary,
     this.pollEvery = const Duration(seconds: 2),
@@ -147,9 +160,20 @@ class SoulbeetDownloads extends ChangeNotifier {
     this.lingerAfterDone = const Duration(minutes: 2),
     this.retryPatience = const Duration(seconds: 30),
     this.lookupRetryAfter = const Duration(seconds: 30),
-  });
+    this.handOverAgain = const Duration(seconds: 3),
+  }) {
+    server?.jobs.addListener(_serverSaid);
+    _serverSaid();
+  }
 
   final SoulbeetClient client;
+
+  /// Runs library downloads when it's [DownloadServer.offered], so they
+  /// don't need the app open. Without one, and for Discover, they're run here.
+  final DownloadServer? server;
+
+  /// How long to wait before handing an album over again when that failed.
+  final Duration handOverAgain;
 
   /// Asks Navidrome to scan (through the Sonar Connect relay).
   final Future<bool> Function()? rescan;
@@ -176,6 +200,10 @@ class SoulbeetDownloads extends ChangeNotifier {
 
   /// File id -> album key, for files queued before their batch id is seen.
   final _fileOwner = <String, String>{};
+
+  /// Files and batches of downloads the server runs: Soulbeet's feed tells
+  /// of those too, and they're not to be shown twice.
+  final _onServer = <String>{};
   StreamSubscription<SbEvent>? _feed;
   Timer? _reconnect;
   Timer? _linger;
@@ -200,6 +228,9 @@ class SoulbeetDownloads extends ChangeNotifier {
 
   int get activeCount => _albums.values.where((a) => a.active).length;
 
+  /// Those run here, which need the live feed.
+  int get _activeHere => _albums.values.where((a) => a.active && !a.onServer).length;
+
   /// The download Soulbeet calls [key] (its batch id), if it's known here.
   AlbumDownload? byKey(String key) => _albums[key];
 
@@ -221,6 +252,7 @@ class SoulbeetDownloads extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    server?.jobs.removeListener(_serverSaid);
     _reconnect?.cancel();
     _linger?.cancel();
     unawaited(_feed?.cancel());
@@ -254,6 +286,7 @@ class SoulbeetDownloads extends ChangeNotifier {
   }) async {
     final existing = forAlbum(album.id);
     if (existing != null && existing.active && existing.forDiscover == forDiscover) return existing;
+    if (!forDiscover && (server?.offered ?? false)) return _handOver(album, tracks, chosen, songs);
     final d = AlbumDownload._(
       'local-${_localIds++}',
       album: album,
@@ -333,6 +366,155 @@ class SoulbeetDownloads extends ChangeNotifier {
     _changed();
     return d;
   }
+
+  // ---- Run by the server -----------------------------------------------------------
+
+  Future<Map<String, Object?>> _askFor(SbAlbum album, List<SbTrack> tracks) async => {
+    'token': await client.session(),
+    'album': album.request,
+    'names': album.searchArtists,
+    'tracks': [for (final t in tracks) t.raw],
+  };
+
+  /// Has the server find copies of [album] now, so that Download starts at
+  /// once. Only a head start: failing is fine.
+  Future<void> lookFor(SbAlbum album, List<SbTrack> tracks) async {
+    if (!(server?.offered ?? false) || album.needsPressing || forAlbum(album.id) != null) return;
+    try {
+      await server!.look(await _askFor(album, tracks));
+    } on Object {
+      // Downloading searches again.
+    }
+  }
+
+  Future<AlbumDownload> _handOver(SbAlbum album, List<SbTrack>? tracks, SbSource? chosen, List<SbTrack> songs) async {
+    final random = Random.secure();
+    final d = AlbumDownload._(
+      'app-${List.generate(20, (_) => random.nextInt(16).toRadixString(16)).join()}',
+      album: album,
+      releaseId: album.mbid,
+      songs: songs,
+      onServer: true,
+    );
+    _albums[d.key] = d;
+    _changed();
+    try {
+      final ask = {
+        ...await _askFor(album, tracks ?? (await client.album(album.id)).tracks),
+        'id': d.key,
+        'show': album.saved,
+        'songs': [for (final t in songs) t.raw],
+        'release': album.mbid,
+        if (chosen != null)
+          'chosen': {
+            'source': chosen.user,
+            'title': chosen.title,
+            'quality': chosen.quality,
+            'score': chosen.score,
+            'item_count': chosen.itemCount,
+            'items': [for (final f in chosen.files) f.raw],
+          },
+      };
+      Map<String, Object?>? job;
+      for (var tries = 1; ; tries++) {
+        try {
+          job = await server!.start(ask);
+          break;
+        } on SoulbeetException {
+          rethrow;
+        } on Exception {
+          // It may have arrived all the same; the id keeps it to one.
+          if (tries == 4 || _disposed || d.phase == AlbumPhase.cancelled) rethrow;
+          await Future<void>.delayed(handOverAgain);
+        }
+      }
+      if (job == null) {
+        throw const SoulbeetException(SoulbeetErrorKind.refused, 'The server can\'t take on this download now.');
+      }
+      d.handedOver = true;
+      final id = job['id'];
+      if (id is String && id != d.key) {
+        // Another device is already getting it.
+        _albums.remove(d.key);
+        _show(job);
+        _changed();
+        return _albums[id] ?? d;
+      }
+      if (d.phase == AlbumPhase.cancelled) {
+        unawaited(server!.cancel(d.key).catchError((Object _) {}));
+      } else {
+        _show(job);
+      }
+    } on Exception catch (e) {
+      // Handed over or not, the server's word on it still counts.
+      if (d.phase != AlbumPhase.cancelled && !d.handedOver) {
+        d
+          ..phase = AlbumPhase.failed
+          ..error = '$e';
+      }
+    }
+    _changed();
+    return d;
+  }
+
+  /// The server's downloads changed.
+  void _serverSaid() {
+    final jobs = server?.jobs.value;
+    if (jobs == null || _disposed) return;
+    final ids = {for (final j in jobs) j['id']};
+    _albums.removeWhere((k, a) => a.onServer && a.handedOver && !a.active && !ids.contains(k));
+    for (final a in _albums.values) {
+      if (a.onServer && a.handedOver && a.active && !ids.contains(a.key)) {
+        a
+          ..phase = AlbumPhase.failed
+          ..error = 'The server restarted while this was downloading.';
+      }
+    }
+    jobs.forEach(_show);
+    _changed();
+  }
+
+  /// Shows one of the server's downloads as it describes it.
+  void _show(Map<String, Object?> job) {
+    final id = job['id'];
+    final phase = AlbumPhase.values.where((p) => p.name == job['phase']).firstOrNull;
+    if (id is! String || phase == null) return;
+    List<SbJson> list(String key) => job[key] is List ? (job[key]! as List).whereType<SbJson>().toList() : const [];
+    try {
+      final d = _albums[id] ??= AlbumDownload._(
+        id,
+        album: SbAlbum.fromJson(job['show']! as SbJson),
+        releaseId: job['release'] as String?,
+        songs: [for (final s in list('songs')) SbTrack.fromJson(s)],
+        onServer: true,
+        started: DateTime.fromMillisecondsSinceEpoch((job['started']! as num).toInt()),
+      );
+      final files = {for (final f in list('files').map(SbProgress.fromJson)) f.id: f};
+      final before = d.phase;
+      d.handedOver = true;
+      if (before == AlbumPhase.cancelled) return; // Cancelled here; the server is about to know.
+      d
+        ..phase = phase
+        ..source = job['source'] as String?
+        ..quality = job['quality'] as String?
+        ..error = job['error'] as String?
+        ..otherMusic = job['other_music'] == true
+        ..retriedWithRelease = job['retried_release'] == true
+        ..noAnswer = (job['no_answer'] as num?)?.toInt() ?? 0;
+      d.files
+        ..clear()
+        ..addAll(files);
+      _onServer
+        ..addAll(files.keys)
+        ..addAll(files.values.map((f) => f.batchId).whereType<String>());
+      _albums.removeWhere((_, a) => !a.onServer && a.album == null && a.files.values.any(_isServers));
+      if (phase == AlbumPhase.imported && before != AlbumPhase.imported) unawaited(_arrived(d));
+    } on Object catch (e) {
+      debugPrint('A download on the server made no sense: ${e.runtimeType}');
+    }
+  }
+
+  bool _isServers(SbProgress f) => _onServer.contains(f.id) || (f.batchId != null && _onServer.contains(f.batchId));
 
   /// The copy of [album] to take [songs] from ([pickSongs]), searching under
   /// shorter artist names too; stops early at a free, lossless one.
@@ -476,8 +658,20 @@ class SoulbeetDownloads extends ChangeNotifier {
   // ---- Acting on one -----------------------------------------------------------------
 
   Future<void> cancel(AlbumDownload d) async {
+    final before = d.phase;
     d.phase = AlbumPhase.cancelled;
     _changed();
+    if (d.onServer) {
+      if (!d.handedOver) return; // Cancelled once it is.
+      try {
+        await server?.cancel(d.key);
+      } on Object {
+        // It goes on: say so, and the user can cancel again.
+        d.phase = before;
+        _changed();
+      }
+      return;
+    }
     for (final f in d.files.values.where((f) => !f.state.finished && f.state.kind != SbStateKind.completed)) {
       try {
         await client.cancel(f);
@@ -515,20 +709,26 @@ class SoulbeetDownloads extends ChangeNotifier {
       ..error = null
       ..retryAskedAt = DateTime.now();
     _changed();
-    unawaited(_listen());
     try {
+      if (d.onServer) {
+        final fine = await server?.importAgain(d.key, choice.toJson(), await client.session()) ?? false;
+        if (!fine) throw const SoulbeetException(SoulbeetErrorKind.refused, 'The server no longer has this download.');
+        return;
+      }
+      unawaited(_listen());
       await client.retryImport(f, choice);
-    } on SoulbeetException catch (e) {
+    } on Exception catch (e) {
       d
         ..retryAskedAt = null
         ..phase = ifRefused
-        ..error = e.message;
+        ..error = '$e';
       _changed();
     }
   }
 
   /// Forgets finished albums.
   void clearFinished() {
+    if (_albums.values.any((a) => a.onServer)) unawaited(server?.clear().catchError((Object _) {}));
     _albums.removeWhere((_, a) => !a.active && a.phase != AlbumPhase.needsMatch);
     _changed();
   }
@@ -559,16 +759,16 @@ class SoulbeetDownloads extends ChangeNotifier {
 
   void _feedEnded() {
     _feed = null;
-    if (_disposed || activeCount == 0) return;
+    if (_disposed || _activeHere == 0) return;
     final delay = reconnectDelays[min(_feedFailures++, reconnectDelays.length - 1)];
     _reconnect = Timer(delay, () => unawaited(_listen()));
   }
 
   void _lingerOrClose() {
-    if (activeCount > 0) return;
+    if (_activeHere > 0) return;
     _linger?.cancel();
     _linger = Timer(lingerAfterDone, () {
-      if (activeCount == 0) {
+      if (_activeHere == 0) {
         unawaited(_feed?.cancel());
         _feed = null;
       }
@@ -582,7 +782,7 @@ class SoulbeetDownloads extends ChangeNotifier {
           _file(f);
         }
       case SbReplacedEvent(:final previousItem, :final entry):
-        for (final a in _albums.values) {
+        for (final a in _albums.values.where((a) => !a.onServer)) {
           a.files.removeWhere((_, f) => f.item == previousItem);
         }
         _file(entry);
@@ -591,7 +791,7 @@ class SoulbeetDownloads extends ChangeNotifier {
       case SbUnknownEvent():
         return;
     }
-    for (final a in _albums.values.toList()) {
+    for (final a in _albums.values.where((a) => !a.onServer).toList()) {
       _settle(a);
     }
     _changed();
@@ -616,6 +816,7 @@ class SoulbeetDownloads extends ChangeNotifier {
   }
 
   void _file(SbProgress f) {
+    if (_isServers(f)) return;
     final d = _owner(f);
     _fileOwner[f.id] = d.key;
     d.files[f.id] = f;
@@ -747,7 +948,7 @@ class SoulbeetDownloads extends ChangeNotifier {
 
   /// Gets Navidrome to scan it in, then finds it there for "Open album".
   Future<void> _arrived(AlbumDownload d) async {
-    await rescan?.call();
+    if (!d.onServer) await rescan?.call(); // The server sees to its own.
     final find = findInLibrary;
     if (find == null || d.forDiscover) return; // Discover songs aren't in the library.
     for (var i = 0; i < 20 && !_disposed; i++) {

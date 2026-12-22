@@ -34,6 +34,16 @@ needs an admin login in `NAVIDROME_ADMIN_USER` / `NAVIDROME_ADMIN_PASSWORD`
 (the installer sets them from `.env`). The log then says `rescan on`.
 Without it, new albums wait for Navidrome's own scan (hourly).
 
+## Get music downloads
+
+With `SOULBEET_URL` set (the compose file does), albums and songs picked in
+Get music are downloaded from here, so the app can be closed: `getmusic.py`
+finds the copies through Soulbeet, asks the sharers one after another, sees
+the import through and starts the rescan. The log then says
+`get music downloads on`. It uses the Soulbeet login the app sends with each
+album, kept in memory only. Design:
+[docs/SOULBEET_PLAN.md](../../docs/SOULBEET_PLAN.md).
+
 ## Discover: keep / remove (optional)
 
 `discover.py` moves a Discover song you keep into Get music's folder and

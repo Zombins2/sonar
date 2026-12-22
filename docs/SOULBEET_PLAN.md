@@ -87,6 +87,36 @@ Things the recording showed that change the design:
    you type it when the installer asks). At most one scan per 10 s. Without the login it answers 503
    and albums wait for the hourly scan.
 
+## Downloads run on the server (2026-12-22)
+
+They used to be steered by the app: it searched, picked, answered beets when an
+import was skipped, and asked for the rescan. Closing Sonar on a phone stopped
+all of that. Now Sonar Connect does it (`server/sonar_connect/getmusic.py`),
+and the app hands an album over and shows how it goes, on every device.
+
+- **The hand-over** (`POST /getmusic/start`) carries the album, its songs, the
+  release picked and the app's Soulbeet cookie. The cookie stays in the
+  relay's memory and goes only to `SOULBEET_URL`; the app never sends it over
+  plain HTTP. The app makes up the id, so a request lost on a bad connection
+  can be sent again without downloading twice.
+- **Sharers who don't answer.** In slskd's log, everyone who answered did
+  within 7 seconds; those silent for 15 never answered at all, and slskd
+  spends about a minute on each. So a sharer who says they're free gets 15
+  seconds, then the next one is asked; the silent one goes last for a day.
+  Waited for as long as it takes: someone with a queue, the only sharer left,
+  and one picked in Choose source.
+- **A head start.** Soulseek searches take 20-30 seconds, and slskd hands the
+  results over only at the end. Opening an album you don't have starts its
+  search (`POST /getmusic/look`), so Download usually finds it done. At most
+  12 per 220 seconds, as Soulbeet makes searches wait past 35.
+- **Progress** comes on the relay's event stream (`getmusic`,
+  `getmusic_job`). Soulbeet's own feed is only read for downloads started
+  elsewhere (its web page, Discover).
+- **Still run by the app:** Discover's songs, and everything when the server
+  has no Sonar Connect or an older one.
+- **Not kept:** restarting the relay forgets what it was seeing through. The
+  app says so, and Try again starts over.
+
 ## What was built
 
 Data (`lib/data/soulbeet/`):

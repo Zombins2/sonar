@@ -36,7 +36,12 @@ class _AppShellState extends ConsumerState<AppShell> {
   final _chromeHeight = ValueNotifier(0.0);
 
   /// Back in front: the other device may have been playing meanwhile.
-  late final _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(handoffProvider));
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () {
+      ref.read(connectLinkProvider)?.client.wake();
+      ref.invalidate(handoffProvider);
+    },
+  );
 
   @override
   void initState() {

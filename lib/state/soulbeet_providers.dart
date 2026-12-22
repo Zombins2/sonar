@@ -62,6 +62,7 @@ final soulbeetDownloadsProvider = ChangeNotifierProvider<SoulbeetDownloads?>((re
   if (client == null) return null;
   return SoulbeetDownloads(
     client: client,
+    server: ref.watch(connectLinkProvider)?.client.downloads,
     rescan: () async => await ref.read(connectLinkProvider)?.client.rescan() ?? false,
     findInLibrary: (title, artist) async => (await _inLibrary(ref, title, artist))?.id,
   );

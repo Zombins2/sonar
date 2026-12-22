@@ -608,6 +608,8 @@ String phaseLine(AlbumDownload d) {
       'Downloading$from$quality · ${d.filesDone}/${d.files.length} · ${formatSpeed(d.speed)}',
     AlbumPhase.downloading when d.files.isNotEmpty && d.filesDone > 0 =>
       'Downloading$from$quality · ${d.filesDone}/${d.files.length}',
+    AlbumPhase.downloading when d.noAnswer > 0 =>
+      'Asking ${d.source ?? 'someone else'}$quality · ${d.noAnswer} didn\'t answer',
     AlbumPhase.downloading => 'Waiting for ${d.source ?? 'the sharer'} to send it$quality',
     AlbumPhase.importing when d.retriedWithRelease => 'Filing it as the release you picked…',
     AlbumPhase.importing => 'Tagging and filing…',
@@ -647,7 +649,35 @@ class _AlbumSheet extends ConsumerStatefulWidget {
 class _AlbumSheetState extends ConsumerState<_AlbumSheet> {
   /// Songs picked to download alone, by id.
   final _picked = <String>{};
+  Timer? _look;
 
+  @override
+  void initState() {
+    super.initState();
+    // Not for one only glanced at.
+    _look = Timer(const Duration(milliseconds: 800), () => unawaited(_lookAhead()));
+  }
+
+  @override
+  void dispose() {
+    _look?.cancel();
+    super.dispose();
+  }
+
+  /// Has the server find copies while the album is being looked at: that's
+  /// the slow part (20-30 s), so Download then starts at once.
+  Future<void> _lookAhead() async {
+    try {
+      final detail = await ref.read(albumSongsProvider(widget.found).future);
+      if (!mounted) return;
+      final album = detail.album;
+      final owned = await ref.read(libraryAlbumForProvider((title: album.title, artist: album.artist)).future);
+      if (!mounted || owned != null) return;
+      await ref.read(soulbeetDownloadsProvider)?.lookFor(album, detail.tracks);
+    } on Object {
+      // Shown by the sheet itself, if it matters.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1113,6 +1143,8 @@ class _MusicDownloadsScreenState extends ConsumerState<MusicDownloadsScreen> {
     final downloads = ref.watch(soulbeetDownloadsProvider);
     final albums = downloads?.albums ?? const <AlbumDownload>[];
     final anyDone = albums.any((a) => !a.active && a.phase != AlbumPhase.needsMatch);
+    // They all go on without the app.
+    final away = albums.any((a) => a.active) && albums.every((a) => !a.active || a.onServer);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Downloads'),
@@ -1130,9 +1162,14 @@ class _MusicDownloadsScreenState extends ConsumerState<MusicDownloadsScreen> {
                 )
               : ListView.separated(
                   padding: EdgeInsets.fromLTRB(SonarSpacing.gutter, 8, SonarSpacing.gutter, bottomInset(context) + 16),
-                  itemCount: albums.length,
+                  itemCount: albums.length + (away ? 1 : 0),
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => AlbumDownloadCard(d: albums[i]),
+                  itemBuilder: (_, i) => away && i == 0
+                      ? Text(
+                          'Your server is getting these. You can leave Sonar.',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: SonarColors.textSecondary),
+                        )
+                      : AlbumDownloadCard(d: albums[away ? i - 1 : i]),
                 ),
         ),
       ),

@@ -46,7 +46,8 @@ $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 # Sonar Connect: only what its Dockerfile copies, not its tests.
 $parts = @('docker-compose.yml', 'setup', 'port-sync', 'beets', 'navidrome',
-  'sonar_connect/Dockerfile', 'sonar_connect/relay.py', 'sonar_connect/discover.py', 'sonar_connect/visuals.py')
+  'sonar_connect/Dockerfile', 'sonar_connect/relay.py', 'sonar_connect/discover.py', 'sonar_connect/getmusic.py',
+  'sonar_connect/visuals.py')
 
 # ---- Small helpers -----------------------------------------------------------
 

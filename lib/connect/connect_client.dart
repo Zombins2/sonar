@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/soulbeet/download_server.dart';
 import '../data/subsonic/subsonic_client.dart';
 import 'loops.dart';
 
@@ -174,6 +175,10 @@ class ConnectClient {
   /// The account's other devices, by id.
   final devices = ValueNotifier<Map<String, ConnectDevice>>(const {});
   final status = ValueNotifier(ConnectStatus.off);
+
+  /// Get music downloads run by the server.
+  late final DownloadServer downloads = _RelayDownloads(this);
+  final _jobs = ValueNotifier<List<Map<String, Object?>>?>(null);
   final _commands = StreamController<ConnectCommand>.broadcast();
   Stream<ConnectCommand> get commands => _commands.stream;
 
@@ -186,6 +191,27 @@ class ConnectClient {
   Timer? _retry;
   Timer? _silence;
   StreamSubscription<String>? _events;
+
+  /// When the relay last wrote anything, and how to hang up on it.
+  final _heard = Stopwatch();
+  VoidCallback? _hangUp;
+
+  /// The app is back in front. A phone's connection dies unnoticed while the
+  /// app is in the background: if the relay's been quiet for longer than it
+  /// ever is, connect again now rather than when [silenceLimit] is up.
+  void wake() {
+    if (!_running) return;
+    if (_retry?.isActive ?? false) {
+      _retry!.cancel();
+      unawaited(_connect());
+    } else if (_session != null && _heard.elapsed > quietAtMost) {
+      _failures = 0;
+      _hangUp?.call();
+    }
+  }
+
+  /// The relay writes every 15 s at least.
+  Duration quietAtMost = const Duration(seconds: 17);
 
   void start() {
     if (_running) return;
@@ -246,12 +272,18 @@ class ConnectClient {
     final done = Completer<void>();
     String? event;
     final data = StringBuffer();
+    void hangUp() {
+      unawaited(_events?.cancel());
+      if (!done.isCompleted) done.complete();
+    }
+
+    _hangUp = hangUp;
     void quiet() {
+      _heard
+        ..reset()
+        ..start();
       _silence?.cancel();
-      _silence = Timer(silenceLimit, () {
-        unawaited(_events?.cancel());
-        if (!done.isCompleted) done.complete();
-      });
+      _silence = Timer(silenceLimit, hangUp);
     }
 
     quiet();
@@ -312,8 +344,14 @@ class ConnectClient {
         if (cmd is String && data['from'] is String) {
           _commands.add(ConnectCommand(data['from']! as String, cmd, data));
         }
+      case 'getmusic' when data is List:
+        _jobs.value = data.whereType<Map<String, Object?>>().toList();
+      case 'getmusic_job' when data is Map<String, Object?>:
+        _oneJob(data);
     }
   }
+
+  void _oneJob(Map<String, Object?> job) => _jobs.value = [...?_jobs.value?.where((j) => j['id'] != job['id']), job];
 
   // ---- Sending ----------------------------------------------------------------
 
@@ -501,4 +539,46 @@ class ConnectClient {
     } catch (_) {}
     return (response.statusCode, json is Map<String, Object?> ? json : const <String, Object?>{});
   }
+}
+
+/// [DownloadServer] over the relay.
+class _RelayDownloads implements DownloadServer {
+  _RelayDownloads(this._client);
+  final ConnectClient _client;
+
+  @override
+  ValueListenable<List<Map<String, Object?>>?> get jobs => _client._jobs;
+
+  /// An ask carries the Soulbeet login, so never over plain HTTP, except to
+  /// this same computer.
+  @override
+  bool get offered =>
+      _client._session != null &&
+      _client._jobs.value != null &&
+      (_client.base.scheme == 'https' || SubsonicClient.isLoopback(_client.base.host));
+
+  Future<(int, Map<String, Object?>)> _send(String what, Map<String, Object?> body) =>
+      _client._discoverCall('POST', '/getmusic/$what', body);
+
+  @override
+  Future<Map<String, Object?>?> start(Map<String, Object?> ask) async {
+    final (status, body) = await _send('start', ask);
+    final job = body['job'];
+    if (status == 200 && job is Map<String, Object?>) return job;
+    if (status == 400) return null;
+    throw const ConnectUnavailable("The server couldn't start that just now.");
+  }
+
+  @override
+  Future<void> look(Map<String, Object?> ask) => _send('look', ask);
+
+  @override
+  Future<bool> importAgain(String id, Object choice, String token) async =>
+      (await _send('import', {'id': id, 'choice': choice, 'token': token})).$1 == 200;
+
+  @override
+  Future<void> cancel(String id) => _send('cancel', {'id': id});
+
+  @override
+  Future<void> clear() => _send('clear', const {});
 }

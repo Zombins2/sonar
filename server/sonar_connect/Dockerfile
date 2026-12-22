@@ -1,6 +1,6 @@
 FROM python:3.12-alpine
 WORKDIR /app
-COPY relay.py discover.py visuals.py ./
+COPY relay.py discover.py getmusic.py visuals.py ./
 # Python's standard library only, plus ffmpeg for converting loops
 # (visuals.py). /state holds Discover's list of removed songs and the loops
 # (a named volume takes this folder's owner when first created).

@@ -24,7 +24,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Sonar Connect: only what its Dockerfile copies, not its tests.
 PARTS="docker-compose.yml setup port-sync beets navidrome
-  sonar_connect/Dockerfile sonar_connect/relay.py sonar_connect/discover.py sonar_connect/visuals.py"
+  sonar_connect/Dockerfile sonar_connect/relay.py sonar_connect/discover.py sonar_connect/getmusic.py sonar_connect/visuals.py"
 DEFAULTS=no
 [ "${1:-}" = "--defaults" ] && DEFAULTS=yes
 

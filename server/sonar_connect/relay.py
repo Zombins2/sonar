@@ -15,6 +15,14 @@ Python standard library only. Plain HTTP both ways:
   POST /discover/keep    Bearer session, {songs: [Navidrome song ids]} -> {done, failed}
   POST /discover/remove  Bearer session, {songs: [...]} -> {done, failed}
                  503 {"discover": "off"} unless the installer turned Discover on.
+  POST /getmusic/start   Bearer session, an album to download (getmusic.py) -> {job}
+  POST /getmusic/look    Bearer session, an album to search for ahead of that
+  POST /getmusic/import  Bearer session, {id, choice}: import a skipped one again
+  POST /getmusic/cancel  Bearer session, {id}
+  POST /getmusic/clear   Bearer session, {}: forget the finished ones
+                 404 / 503 without SOULBEET_URL. How downloads go comes on
+                 /events: `getmusic` (all of them, on connecting and after
+                 clearing) and `getmusic_job` (one that changed).
   GET  /visuals          Bearer session -> {visuals, used, max, convert} (visuals.py)
   POST /visuals/upload?kind=album|artist|song|pool&target=ID
                  Bearer session, the raw video or GIF as the body -> {visual}.
@@ -47,6 +55,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import discover as discover_mod
+import getmusic as getmusic_mod
 import visuals as visuals_mod
 
 MAX_BODY = 2 * 1024 * 1024
@@ -160,6 +169,13 @@ class Hub:
                 if d is not device:
                     d.outbox.put(("state", {"id": device.id, "state": patch}))
 
+    def tell(self, account: str, event: str, data) -> None:
+        """Sends to every device of the account that's listening."""
+        with self._lock:
+            for d in self._account(account):
+                if d.streaming:
+                    d.outbox.put((event, data))
+
     def command(self, sender: Device, body: dict) -> bool:
         target_id = body.get("to")
         with self._lock:
@@ -233,7 +249,7 @@ def _song_ids(body: dict) -> list[str] | None:
     return list(dict.fromkeys(songs))
 
 
-def make_handler(hub: Hub, check, scan=lambda: "off", discover=None, visuals=None):
+def make_handler(hub: Hub, check, scan=lambda: "off", discover=None, visuals=None, getmusic=None):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "SonarConnect/1"
@@ -390,6 +406,23 @@ def make_handler(hub: Hub, check, scan=lambda: "off", discover=None, visuals=Non
                 upload.unlink(missing_ok=True)
 
         # --- routes
+        def _getmusic(self, device: Device, what: str, body: dict) -> None:
+            if getmusic is None:
+                return self._send(503, {"getmusic": "off"})
+            if what == "start":
+                job = getmusic.start(device.account, body)
+                return self._send(200, {"job": job}) if job else self._send(400)
+            if what == "look":
+                return self._send(200, {"looking": getmusic.look(device.account, body)})
+            if what == "import":
+                return self._send(200 if getmusic.import_again(device.account, body) else 409)
+            if what == "cancel":
+                return self._send(200 if getmusic.cancel(device.account, body.get("id")) else 404)
+            if what == "clear":
+                getmusic.clear(device.account)
+                return self._send(200)
+            return self._send(404)
+
         def do_HEAD(self) -> None:  # noqa: N802
             path = self._path()
             if path.startswith("/visuals/"):
@@ -441,6 +474,8 @@ def make_handler(hub: Hub, check, scan=lambda: "off", discover=None, visuals=Non
             self.end_headers()
             self.close_connection = True
             log(f"{device.kind} joined")
+            if getmusic is not None:
+                device.outbox.put(("getmusic", getmusic.list(device.account)))
             last_write = time.monotonic()
             try:
                 while True:
@@ -496,6 +531,8 @@ def make_handler(hub: Hub, check, scan=lambda: "off", discover=None, visuals=Non
                 result = scan()
                 status = {"started": 200, "recent": 200, "failed": 502, "off": 503}[result]
                 return self._send(status, {"scan": result})
+            if path.startswith("/getmusic/"):
+                return self._getmusic(device, path[len("/getmusic/") :], body)
             if path == "/visuals/delete":
                 if visuals is None:
                     return self._send(503, {"visuals": "off"})
@@ -545,10 +582,13 @@ def serve(
     admin_password: str = "",
     discover=None,
     visuals=None,
+    make_getmusic=lambda tell, scan: None,
 ) -> ThreadingHTTPServer:
     scan = make_scanner(navidrome_url, admin_user, admin_password)
+    hub = Hub()
+    getmusic = make_getmusic(hub.tell, scan)
     server = ThreadingHTTPServer(
-        (host, port), make_handler(Hub(), make_checker(navidrome_url), scan, discover, visuals)
+        (host, port), make_handler(hub, make_checker(navidrome_url), scan, discover, visuals, getmusic)
     )
     server.daemon_threads = True
     return server
@@ -569,6 +609,7 @@ if __name__ == "__main__":
         prepare_discover(discover)
     visuals = visuals_mod.from_env(os.environ.get("STATE_DIR", "/state"))
     log("visuals on" + ("" if visuals.can_convert else " (no ffmpeg: loops can't be added)"))
+    log("get music downloads " + ("on" if os.environ.get("SOULBEET_URL") else "left to the apps (no SOULBEET_URL)"))
     serve(
         port,
         navidrome,
@@ -577,4 +618,5 @@ if __name__ == "__main__":
         admin_password=admin_password,
         discover=discover,
         visuals=visuals,
+        make_getmusic=lambda tell, scan: getmusic_mod.from_env(tell, scan, log),
     ).serve_forever()

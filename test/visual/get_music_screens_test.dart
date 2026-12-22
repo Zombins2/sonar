@@ -129,6 +129,17 @@ _RecordedDownloads _seeded(SbAlbum legalize, SbAlbum exodus) {
   return d;
 }
 
+/// Notes the albums searched for ahead of a download.
+class _Looks extends SoulbeetDownloads {
+  _Looks()
+    : super(
+        client: SoulbeetClient(base: Uri.parse('http://127.0.0.1:1'), username: 'u', password: 'p'),
+      );
+  final looked = <String>[];
+  @override
+  Future<void> lookFor(SbAlbum album, List<SbTrack> tracks) async => looked.add(album.title);
+}
+
 SbAlbum _found(String group, String title, String artist, {bool pressed = true}) =>
     SbAlbum.found(pressing: pressed ? 'p-$group' : null, groupId: group, title: title, artist: artist);
 
@@ -151,7 +162,12 @@ final _kanye = GetMusicResults(
 
 /// An artist found on Deezer two days after a new single: it's their latest
 /// release, and also among their releases.
-final _single = SbAlbum.deezer(id: '1155725291', title: 'OUT OF MY MIND', artist: 'Kanye West', releaseDate: '2026-11-27');
+final _single = SbAlbum.deezer(
+  id: '1155725291',
+  title: 'OUT OF MY MIND',
+  artist: 'Kanye West',
+  releaseDate: '2026-11-27',
+);
 final _newSingle = GetMusicResults(
   query: 'ye new',
   byArtist: [
@@ -319,6 +335,66 @@ void main() {
     expect(picked.style?.color, SonarColors.accentDefault, reason: 'the song searched for, picked out');
     final other = tester.widget<Text>(find.text('doom'));
     expect(other.style?.color, isNot(SonarColors.accentDefault));
+    await h.close();
+  });
+
+  testWidgets("opening an album you don't have gives its search a head start; a glance doesn't", (tester) async {
+    final downloads = _Looks();
+    final h = await open(tester, 'kanye west', downloads: downloads);
+    Future<void> look(String title, Duration time) async {
+      await tester.tap(find.text(title).first);
+      for (var t = Duration.zero; t < time; t += const Duration(milliseconds: 100)) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Choose source'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 40));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Choose source'), findsNothing);
+    }
+
+    await look('Cruel Summer', const Duration(milliseconds: 400));
+    expect(downloads.looked, isEmpty, reason: 'closed again at once');
+    await look('Cruel Summer', const Duration(milliseconds: 1500));
+    expect(downloads.looked, ['Cruel Summer']);
+    pressing.complete();
+    await look('Late Registration', const Duration(milliseconds: 1500));
+    expect(downloads.looked, ['Cruel Summer'], reason: "it's in the library");
+    await h.close();
+  });
+
+  testWidgets('Downloads says Sonar can be left, while that holds for all of them', (tester) async {
+    final downloads = _Looks();
+    AlbumDownload add(String key, {required bool onServer}) {
+      final d = AlbumDownload.debug(key, label: key, onServer: onServer)..phase = AlbumPhase.downloading;
+      downloads.debugAdd(d);
+      return d;
+    }
+
+    final server = add('s1', onServer: true)
+      ..noAnswer = 1
+      ..source = 'bob';
+    final h = await open(tester, 'kanye west', downloads: downloads);
+    h.router.push('/search/get-music/downloads');
+    await h.settle(6);
+    const leave = 'Your server is getting these. You can leave Sonar.';
+    expect(find.text(leave), findsOneWidget);
+    expect(find.text("Asking bob · 1 didn't answer"), findsOneWidget);
+    if (screenshotsEnabled) await h.shot('g20_downloads_on_server');
+    final here = add('h1', onServer: false);
+    await h.settle(3);
+    expect(find.text(leave), findsNothing, reason: 'this one needs the app');
+    expect(find.text('h1'), findsOneWidget);
+    here.phase = AlbumPhase.imported;
+    downloads.debugAdd(here);
+    await h.settle(3);
+    expect(find.text(leave), findsOneWidget);
+    server.phase = AlbumPhase.imported;
+    downloads.debugAdd(server);
+    await h.settle(3);
+    expect(find.text(leave), findsNothing);
     await h.close();
   });
 

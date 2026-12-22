@@ -281,6 +281,12 @@ class SoulbeetClient {
     throw SoulbeetFormatException('$path sent ${r.runtimeType}');
   }
 
+  /// A login cookie that works, for the home server to download with.
+  Future<String> session() async {
+    await _call('GET', '/api/auth/me');
+    return _token!;
+  }
+
   Future<void> _ensureLogin() async {
     if (_token == null && !_readSaved && savedToken != null) {
       _readSaved = true;

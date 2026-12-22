@@ -60,6 +60,9 @@ services:
       # imports an album (Navidrome only lets admins start a scan).
       NAVIDROME_ADMIN_USER: ${NAVIDROME_ADMIN_USER:-}
       NAVIDROME_ADMIN_PASSWORD: ${NAVIDROME_ADMIN_PASSWORD:-}
+      # Get music downloads run here, so the app can be closed meanwhile.
+      # Not there (no Get music)? The apps don't ask.
+      SOULBEET_URL: http://soulbeet:9765
       # Discover (keep / remove songs you're trying out): on when the
       # installer set DISCOVER_DIR. Connect moves kept songs into Get music's
       # folder and deletes removed ones, never anything else.

@@ -50,6 +50,7 @@ class SbAlbum {
     artist: _str(j['artist']) ?? '',
     releaseDate: _str(j['release_date']),
     mbid: _str(j['mbid']),
+    groupId: _str(j[_groupKey]),
     deezerId: _str(j[_deezerKey]),
     cover: _uri(j[_coverKey]),
   );
@@ -120,7 +121,7 @@ class SbAlbum {
   bool get needsPressing => mbid == null && (groupId != null || deezerId != null);
 
   /// Sonar's own notes in [raw], never sent to Soulbeet.
-  static const _deezerKey = 'sonar_deezer_id', _coverKey = 'sonar_cover';
+  static const _deezerKey = 'sonar_deezer_id', _coverKey = 'sonar_cover', _groupKey = 'sonar_group_id';
 
   final SbJson raw;
   final String id;
@@ -149,8 +150,11 @@ class SbAlbum {
   /// The album as Soulbeet's own page sends it back (no `kind`, nor Sonar's notes).
   SbJson get request => {
     for (final e in raw.entries)
-      if (e.key != 'kind' && e.key != _deezerKey && e.key != _coverKey) e.key: e.value,
+      if (e.key != 'kind' && e.key != _deezerKey && e.key != _coverKey && e.key != _groupKey) e.key: e.value,
   };
+
+  /// All of it, for [SbAlbum.fromJson] to read back (on another device).
+  SbJson get saved => {...raw, _groupKey: ?groupId};
 
   String? get year => releaseDate != null && releaseDate!.length >= 4 ? releaseDate!.substring(0, 4) : null;
 
