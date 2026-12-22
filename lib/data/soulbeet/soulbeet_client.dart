@@ -22,17 +22,27 @@ class SoulbeetException implements Exception {
   String toString() => message;
 }
 
-/// Soulbeet's address for a Navidrome server: the same Tailscale name on
-/// port 8443, or its own port for a login to this same computer.
-Uri soulbeetBaseFor(String serverUrl) {
+/// Soulbeet's address for a Navidrome server: beside it at `/soulbeet`, or
+/// its own port for a login to this same computer. Servers set up before
+/// `/soulbeet` have it on port 8443 instead, to try next.
+({Uri base, Uri? older}) soulbeetBaseFor(String serverUrl) {
   final uri = Uri.parse(serverUrl.trim());
-  if (uri.scheme == 'http' && SubsonicClient.isLoopback(uri.host)) return Uri.parse('http://127.0.0.1:9765');
-  return Uri(scheme: 'https', host: uri.host, port: 8443);
+  if (uri.scheme == 'http' && SubsonicClient.isLoopback(uri.host)) {
+    return (base: Uri.parse('http://127.0.0.1:9765'), older: null);
+  }
+  final older = Uri(scheme: 'https', host: uri.host, port: 8443);
+  if (uri.scheme != 'https') return (base: older, older: null);
+  final path = uri.path.endsWith('/') ? uri.path.substring(0, uri.path.length - 1) : uri.path;
+  return (
+    base: Uri(scheme: 'https', host: uri.host, port: uri.hasPort ? uri.port : null, path: '$path/soulbeet'),
+    older: older,
+  );
 }
 
 class SoulbeetClient {
   SoulbeetClient({
     required this.base,
+    this.older,
     required this.username,
     required String password,
     String? token,
@@ -49,6 +59,9 @@ class SoulbeetClient {
   static const cookieName = 'auth_token';
 
   final Uri base;
+
+  /// Where an older server has Soulbeet, used when it isn't at [base].
+  final Uri? older;
   final String username;
   final String _password;
   final Duration timeout;
@@ -66,7 +79,30 @@ class SoulbeetClient {
 
   void close() => _http.close(force: true);
 
-  Uri _url(String path) => base.replace(path: path);
+  /// Which of [base] and [older] Soulbeet answers at, once known.
+  Uri? _at;
+  Future<Uri>? _finding;
+
+  Future<Uri> _url(String path) async {
+    final at = _at ??= older == null ? base : await (_finding ??= _find().whenComplete(() => _finding = null));
+    return at.replace(path: '${at.path}$path');
+  }
+
+  /// Asks [base] who's logged in, with no cookie or password: Soulbeet says
+  /// 401. A server without the `/soulbeet` route sends Navidrome's page.
+  Future<Uri> _find() async {
+    final request = await _http.getUrl(base.replace(path: '${base.path}/api/auth/me')).timeout(timeout);
+    request.followRedirects = false;
+    final response = await request.close().timeout(timeout);
+    await response.drain<void>().timeout(timeout);
+    return response.statusCode == 401 ? base : older!;
+  }
+
+  /// Looks for the address again next time, as the server may have moved it.
+  SoulbeetException _unreachable(String message) {
+    _at = null;
+    return SoulbeetException(SoulbeetErrorKind.unreachable, message);
+  }
 
   // ---- Login --------------------------------------------------------------------
 
@@ -189,26 +225,30 @@ class SoulbeetClient {
   /// Live download events, until the connection drops (the caller reconnects).
   Future<Stream<SbEvent>> updates() async {
     await _ensureLogin();
-    Future<WebSocket> open() => WebSocket.connect(
-      _url('/api/downloads/updates').replace(scheme: base.scheme == 'https' ? 'wss' : 'ws').toString(),
-      headers: {HttpHeaders.cookieHeader: '$cookieName=$_token'},
-      customClient: _http,
-    ).timeout(timeout);
+    Future<WebSocket> open() async {
+      final url = await _url('/api/downloads/updates');
+      return WebSocket.connect(
+        url.replace(scheme: url.scheme == 'https' ? 'wss' : 'ws').toString(),
+        headers: {HttpHeaders.cookieHeader: '$cookieName=$_token'},
+        customClient: _http,
+      ).timeout(timeout);
+    }
+
     WebSocket socket;
     try {
       socket = await open();
     } on WebSocketException catch (e) {
       // A refused upgrade is most likely an expired login.
       if (!'$e'.contains('401')) {
-        throw const SoulbeetException(SoulbeetErrorKind.unreachable, 'Download updates unavailable.');
+        throw _unreachable('Download updates unavailable.');
       }
       _forget();
       await login();
       socket = await open();
     } on SocketException {
-      throw const SoulbeetException(SoulbeetErrorKind.unreachable, 'Can\'t reach Soulbeet.');
+      throw _unreachable('Can\'t reach Soulbeet.');
     } on TimeoutException {
-      throw const SoulbeetException(SoulbeetErrorKind.unreachable, 'Can\'t reach Soulbeet.');
+      throw _unreachable('Can\'t reach Soulbeet.');
     }
     socket.pingInterval = const Duration(seconds: 20);
     return socket.map((frame) {
@@ -278,7 +318,7 @@ class SoulbeetClient {
     bool auth = false,
   }) async {
     try {
-      final request = await _http.openUrl(method, _url(path)).timeout(timeout);
+      final request = await _http.openUrl(method, await _url(path)).timeout(timeout);
       if (auth && _token != null) request.cookies.add(Cookie(cookieName, _token!));
       if (body != null) {
         final bytes = utf8.encode(jsonEncode(body));
@@ -299,13 +339,13 @@ class SoulbeetClient {
       }
       return (response.statusCode, reply, response);
     } on SocketException {
-      throw const SoulbeetException(SoulbeetErrorKind.unreachable, 'Can\'t reach Soulbeet.');
+      throw _unreachable('Can\'t reach Soulbeet.');
     } on HandshakeException {
-      throw const SoulbeetException(SoulbeetErrorKind.unreachable, 'Can\'t reach Soulbeet securely.');
+      throw _unreachable('Can\'t reach Soulbeet securely.');
     } on TimeoutException {
-      throw const SoulbeetException(SoulbeetErrorKind.unreachable, 'Soulbeet took too long to answer.');
+      throw _unreachable('Soulbeet took too long to answer.');
     } on HttpException {
-      throw const SoulbeetException(SoulbeetErrorKind.unreachable, 'Can\'t reach Soulbeet.');
+      throw _unreachable('Can\'t reach Soulbeet.');
     }
   }
 }

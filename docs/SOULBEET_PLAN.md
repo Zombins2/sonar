@@ -21,8 +21,13 @@ Dioxus server functions. Every shape below comes from a recording of the real
 server (`test/fixtures/soulbeet/*.json`, peers renamed `peer1`..., tokens
 redacted) or, where marked, from the v0.8.0 source.
 
-Base URL: `https://<navidrome host>:8443` over Tailscale (Tailscale serve
--> 127.0.0.1:9765); `http://127.0.0.1:9765` when Sonar runs on the server PC.
+Base URL: `https://<navidrome host>/soulbeet` over Tailscale (Tailscale serve
+-> 127.0.0.1:9765, which takes `/soulbeet` off the path);
+`http://127.0.0.1:9765` when Sonar runs on the server PC. Servers set up
+before that have it at `https://<navidrome host>:8443`. The app asks
+`/soulbeet/api/auth/me` first, logged out: 401 is Soulbeet, anything else
+means the older port. Soulbeet's web page only works on its own port, as it
+loads its files from `/`.
 
 Calls are `POST` with a JSON object keyed by the Rust argument name
 (`{"input": {...}}`, `{"data": {...}}`, `{"req": {...}}`). Replies are JSON.
@@ -89,7 +94,7 @@ Data (`lib/data/soulbeet/`):
   holds (once, in a POST body over HTTPS/loopback; never in a URL, never logged); the
   `auth_token` cookie is kept in secure storage (`CredentialsStore.soulbeetToken`) and
   renewed on a 401. Every call above; the WebSocket uses `dart:io` with the cookie.
-  Address: `soulbeetBaseFor` (same Tailscale name, port 8443; loopback -> 127.0.0.1:9765).
+  Address: `soulbeetBaseFor` (beside Navidrome at `/soulbeet`, then port 8443; loopback -> 127.0.0.1:9765).
 - `soulbeet_models.dart`: typed replies, lenient about extra fields, loud about missing
   needed ones (`SoulbeetFormatException` names the field).
 - `source_pick.dart`: the copy Sonar picks.

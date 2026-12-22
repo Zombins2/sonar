@@ -381,7 +381,7 @@ if ($useTs) {
   $routes = @()
   if (-not $useExisting) { $routes += , @('--bg', "http://127.0.0.1:$($cfg['NAVIDROME_PORT'])") }
   if ($wantConnect) { $routes += , @('--bg', '--set-path', '/sonar-connect', "http://127.0.0.1:$($cfg['CONNECT_PORT'])") }
-  if ($wantGetMusic) { $routes += , @('--bg', '--https=8443', "http://127.0.0.1:$($cfg['SOULBEET_PORT'])") }
+  if ($wantGetMusic) { $routes += , @('--bg', '--set-path', '/soulbeet', "http://127.0.0.1:$($cfg['SOULBEET_PORT'])") }
   foreach ($r in $routes) {
     & $tsExe serve @r | Out-Null
     if ($LASTEXITCODE -ne 0) { $served = $false }

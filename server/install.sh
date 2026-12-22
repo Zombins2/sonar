@@ -346,7 +346,7 @@ if [ "$USE_TS" = yes ]; then
   sudo_ts() { "$TS" "$@" >/dev/null 2>&1 || sudo "$TS" "$@" >/dev/null 2>&1; }
   [ "$USE_EXISTING" = no ] && { sudo_ts serve --bg "http://127.0.0.1:$(cfg NAVIDROME_PORT)" || served=no; }
   [ "$WANT_CONNECT" = yes ] && { sudo_ts serve --bg --set-path /sonar-connect "http://127.0.0.1:$(cfg CONNECT_PORT)" || served=no; }
-  [ "$WANT_GETMUSIC" = yes ] && { sudo_ts serve --bg --https=8443 "http://127.0.0.1:$(cfg SOULBEET_PORT)" || served=no; }
+  [ "$WANT_GETMUSIC" = yes ] && { sudo_ts serve --bg --set-path /soulbeet "http://127.0.0.1:$(cfg SOULBEET_PORT)" || served=no; }
   if [ "$served" = no ]; then
     warn "Tailscale would not serve it. You may need to turn on HTTPS for your tailnet once:"
     warn "https://login.tailscale.com/admin/dns > HTTPS Certificates > Enable, then run this again."

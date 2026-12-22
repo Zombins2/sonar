@@ -20,6 +20,9 @@ class FakeSoulbeet {
   final requests = <(String path, Object? body)>[];
   int logins = 0;
 
+  /// Requests that weren't for Soulbeet (see [prefix]).
+  final outside = <String>[];
+
   /// The token the next login hands out; changing it expires older ones.
   String token = 'token-1';
 
@@ -32,8 +35,12 @@ class FakeSoulbeet {
 
   Uri get base => Uri.parse('http://127.0.0.1:${_server.port}');
 
-  static Future<FakeSoulbeet> start() async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  /// The path a proxy serves this at, taken off each request as Tailscale
+  /// does; anything outside it gets Navidrome's redirect to its own page.
+  String prefix = '';
+
+  static Future<FakeSoulbeet> start({int port = 0}) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     final fake = FakeSoulbeet._(server);
     server.listen(fake._handle);
     return fake;
@@ -84,7 +91,14 @@ class FakeSoulbeet {
   };
 
   Future<void> _handle(HttpRequest req) async {
-    final path = req.uri.path;
+    if (!req.uri.path.startsWith('$prefix/api/')) {
+      outside.add(req.uri.path);
+      req.response
+        ..statusCode = 302
+        ..headers.set('location', '/app/');
+      return req.response.close();
+    }
+    final path = req.uri.path.substring(prefix.length);
     final text = await utf8.decoder.bind(req).join();
     Object? body;
     if (text.isNotEmpty) body = jsonDecode(text);

@@ -45,7 +45,7 @@ class _FakeSession extends SessionNotifier {
 
 class _NoLrclib extends LrclibClient {
   @override
-  Future<String?> findLrc({required String title, required String artist, required Duration duration}) async => null;
+  Future<LrclibMatch?> find({required String title, required String artist, required Duration duration}) async => null;
 }
 
 Future<void> _loadFonts() async {

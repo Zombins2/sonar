@@ -27,8 +27,10 @@ final soulbeetClientProvider = Provider<SoulbeetClient?>((ref) {
   final creds = ref.watch(sessionProvider).valueOrNull;
   if (creds == null) return null;
   final store = ref.read(credentialsStoreProvider);
+  final address = soulbeetBaseFor(creds.baseUrl);
   final client = SoulbeetClient(
-    base: soulbeetBaseFor(creds.baseUrl),
+    base: address.base,
+    older: address.older,
     username: creds.username,
     password: creds.password,
     savedToken: store.soulbeetToken,

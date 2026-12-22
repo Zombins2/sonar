@@ -397,7 +397,9 @@ void main() {
   group('a copy is the album asked for', () {
     // Ye's single, 1 minute 30 (its length is made up; MusicBrainz's may be
     // missing for something this new).
-    final single = [SbTrack.fromJson({'id': 't1', 'title': 'OUT OF MY MIND', 'duration': 90})];
+    final single = [
+      SbTrack.fromJson({'id': 't1', 'title': 'OUT OF MY MIND', 'duration': 90}),
+    ];
     SbSource copy(String user, String title, int seconds) => SbSource.fromJson({
       'source': user,
       'title': 'A folder',
@@ -427,7 +429,9 @@ void main() {
     test('about as long will do: within 15 seconds, or a tenth of a long one', () {
       expect(isCopyOf(copy('a', 'OUT OF MY MIND', 105), single), isTrue);
       expect(isCopyOf(copy('a', 'OUT OF MY MIND', 106), single), isFalse);
-      final long = [SbTrack.fromJson({'id': 't', 'title': 'Epic', 'duration': 600})];
+      final long = [
+        SbTrack.fromJson({'id': 't', 'title': 'Epic', 'duration': 600}),
+      ];
       expect(isCopyOf(copy('a', 'Epic', 655), long), isTrue);
       expect(isCopyOf(copy('a', 'Epic', 665), long), isFalse);
     });
@@ -435,7 +439,12 @@ void main() {
     test('none of its songs by name: not it; lengths unknown: the name will do', () {
       expect(isCopyOf(copy('a', 'Something Else', 90), single), isFalse);
       expect(isCopyOf(copy('a', 'OUT OF MY MIND', 0), single), isTrue);
-      expect(isCopyOf(copy('a', 'OUT OF MY MIND', 420), [SbTrack.fromJson({'id': 't', 'title': 'OUT OF MY MIND'})]), isTrue);
+      expect(
+        isCopyOf(copy('a', 'OUT OF MY MIND', 420), [
+          SbTrack.fromJson({'id': 't', 'title': 'OUT OF MY MIND'}),
+        ]),
+        isTrue,
+      );
       expect(isCopyOf(copy('a', 'Anything', 420), const []), isTrue, reason: 'songs unknown');
     });
   });
@@ -454,15 +463,88 @@ void main() {
     expect(identical(a.searchedAs('Kanye West'), a), isTrue);
   });
 
-  test('soulbeetBaseFor: Tailscale port 8443, or loopback straight to Soulbeet', () {
-    expect(
-      soulbeetBaseFor('https://my-pc.example-tailnet.ts.net').toString(),
-      'https://my-pc.example-tailnet.ts.net:8443',
-    );
-    expect(
-      soulbeetBaseFor('https://my-pc.example-tailnet.ts.net/').toString(),
-      'https://my-pc.example-tailnet.ts.net:8443',
-    );
-    expect(soulbeetBaseFor('http://localhost:4533').toString(), 'http://127.0.0.1:9765');
+  test('soulbeetBaseFor: beside Navidrome, then port 8443; loopback straight to Soulbeet', () {
+    (String, String?) at(String server) {
+      final a = soulbeetBaseFor(server);
+      return ('${a.base}', a.older?.toString());
+    }
+
+    const older = 'https://my-pc.example-tailnet.ts.net:8443';
+    expect(at('https://my-pc.example-tailnet.ts.net'), ('https://my-pc.example-tailnet.ts.net/soulbeet', older));
+    expect(at('https://my-pc.example-tailnet.ts.net/'), ('https://my-pc.example-tailnet.ts.net/soulbeet', older));
+    expect(at('https://example.com:444/music/'), (
+      'https://example.com:444/music/soulbeet',
+      'https://example.com:8443',
+    ));
+    expect(at('http://localhost:4533'), ('http://127.0.0.1:9765', null));
+    expect(at('http://192.168.1.20:4533'), ('https://192.168.1.20:8443', null));
+  });
+
+  group('one address', () {
+    late FakeSoulbeet main; // Navidrome's address, with or without /soulbeet
+    late FakeSoulbeet older; // its own port
+    late SoulbeetClient client;
+
+    setUp(() async {
+      main = await FakeSoulbeet.start()
+        ..prefix = '/soulbeet';
+      older = await FakeSoulbeet.start();
+      client = SoulbeetClient(
+        base: main.base.replace(path: '/soulbeet'),
+        older: older.base,
+        username: FakeSoulbeet.username,
+        password: FakeSoulbeet.password,
+        timeout: const Duration(seconds: 3),
+      );
+    });
+    tearDown(() async {
+      client.close();
+      await main.close();
+      await older.close();
+    });
+
+    test('calls and live updates go to /soulbeet; the old port is left alone', () async {
+      main.frames = (soulbeetFixture('downloads_updates_ws')['frames']! as List).take(1).toList();
+      await Future.wait([client.folders(), client.health()]);
+      await (await client.updates()).first;
+      expect(main.logins, 1);
+      expect(main.requests.where((r) => r.$1 == '/api/auth/me'), hasLength(1), reason: 'it looks once');
+      expect(main.outside, isEmpty);
+      expect(older.requests, isEmpty);
+    });
+
+    test('a server without /soulbeet: the old port, and no password sent to the first', () async {
+      main.prefix = '/not-here';
+      older.frames = (soulbeetFixture('downloads_updates_ws')['frames']! as List).take(1).toList();
+      await client.folders();
+      await (await client.updates()).first;
+      expect(older.logins, 1);
+      expect(main.outside, ['/soulbeet/api/auth/me']);
+      expect(main.requests, isEmpty);
+    });
+
+    test('the old port turned off while the app is open: it finds /soulbeet', () async {
+      main.prefix = '/not-here';
+      await client.folders();
+      await older.close();
+      main.prefix = '/soulbeet';
+      await expectLater(client.folders(), throwsA(isA<SoulbeetException>()));
+      expect(await client.folders(), isNotEmpty);
+      expect(main.requests.map((r) => r.$1), contains('/api/folders'));
+      older = await FakeSoulbeet.start();
+    });
+
+    test('nobody answering is unreachable, and it looks again once the server is back', () async {
+      final port = main.base.port;
+      await main.close();
+      await expectLater(
+        client.folders(),
+        throwsA(isA<SoulbeetException>().having((e) => e.kind, 'kind', SoulbeetErrorKind.unreachable)),
+      );
+      expect(older.requests, isEmpty, reason: 'offline says nothing about where Soulbeet is');
+      main = await FakeSoulbeet.start(port: port)
+        ..prefix = '/soulbeet';
+      expect(await client.folders(), isNotEmpty);
+    });
   });
 }
