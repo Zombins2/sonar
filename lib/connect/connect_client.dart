@@ -156,6 +156,7 @@ class ConnectClient {
     HttpClient? http,
     this.retryDelays = const [Duration(seconds: 1), Duration(seconds: 3), Duration(seconds: 10), Duration(seconds: 30)],
     this.silenceLimit = const Duration(seconds: 40),
+    this.openLimit = const Duration(seconds: 10),
   }) : _http = http ?? HttpClient() {
     _http.connectionTimeout = const Duration(seconds: 8);
   }
@@ -170,6 +171,10 @@ class ConnectClient {
   /// The relay writes at least every 15 s; nothing for this long means the
   /// connection died quietly (a phone changing networks).
   final Duration silenceLimit;
+
+  /// How long the relay may take to open the event stream. Once it's open,
+  /// [silenceLimit] watches it.
+  final Duration openLimit;
   final HttpClient _http;
 
   /// The account's other devices, by id.
@@ -244,7 +249,13 @@ class ConnectClient {
       request.headers
         ..set(HttpHeaders.authorizationHeader, 'Bearer $session')
         ..set(HttpHeaders.acceptHeader, 'text/event-stream');
-      final response = await request.close();
+      final response = await request.close().timeout(
+        openLimit,
+        onTimeout: () {
+          request.abort(); // So a late answer has nobody to reach.
+          throw const HttpException('events never opened');
+        },
+      );
       if (response.statusCode != 200) {
         await response.drain<void>();
         throw const HttpException('events refused');
