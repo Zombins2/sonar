@@ -356,7 +356,23 @@ void main() {
       );
       relay.stderr.transform(utf8.decoder).listen(log.write);
       relay.stdout.drain<void>().ignore();
-      await until(() => '$log'.contains('get music downloads on'), 'the relay');
+      // Its log is written before it listens: a phone connecting in between
+      // is refused.
+      var up = false;
+      final http = HttpClient();
+      final asking = Stopwatch()..start();
+      while (!up && asking.elapsed < const Duration(seconds: 20)) {
+        try {
+          final r = await (await http.getUrl(Uri.parse('http://127.0.0.1:$port/health'))).close();
+          await r.drain<void>();
+          up = r.statusCode == 200;
+        } on IOException {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      }
+      http.close();
+      expect(up, isTrue, reason: 'the relay never answered: $log');
+      await until(() => '$log'.contains('get music downloads on'), 'the relay to run downloads');
     });
 
     tearDown(() async {
