@@ -121,55 +121,69 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         builder: (context, lean) => Scaffold(
           backgroundColor: SonarColors.background,
           body: backdrop(
-            child: SafeArea(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // With a scene, lean-back hands the screen to the lyrics
-                  // (_SceneLean). The usual layout stays underneath, so the
-                  // remote's highlight is still there on waking.
-                  IgnorePointer(
-                    ignoring: lean && immersive,
-                    child: AnimatedOpacity(
-                      key: const ValueKey('np-layout'),
-                      opacity: lean && immersive ? 0 : 1,
-                      duration: leanBackFade,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(32, 12, 32, 24),
-                        child: Column(
-                          children: [
-                            FoldAway(
-                              open: !lean,
-                              child: _TopBar(item: item),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // With a scene, a light dark wash while lean, so the dimmer
+                // lyric lines stay readable over a bright blob or band. All
+                // of the window, the strip at the top included.
+                if (loop == null && scene != null)
+                  AnimatedOpacity(
+                    opacity: lean ? 1 : 0,
+                    duration: leanBackFade,
+                    child: const ColoredBox(key: ValueKey('np-scene-wash'), color: Color(0x33000000)),
+                  ),
+                SafeArea(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // With a scene, lean-back hands the screen to the lyrics
+                      // (_SceneLean). The usual layout stays underneath, so the
+                      // remote's highlight is still there on waking.
+                      IgnorePointer(
+                        ignoring: lean && immersive,
+                        child: AnimatedOpacity(
+                          key: const ValueKey('np-layout'),
+                          opacity: lean && immersive ? 0 : 1,
+                          duration: leanBackFade,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(32, 12, 32, 24),
+                            child: Column(
+                              children: [
+                                FoldAway(
+                                  open: !lean,
+                                  child: _TopBar(item: item),
+                                ),
+                                Expanded(
+                                  child: _WideBody(item: item, coverArt: coverArt, playing: playing, lean: lean),
+                                ),
+                              ],
                             ),
-                            Expanded(
-                              child: _WideBody(item: item, coverArt: coverArt, playing: playing, lean: lean),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
+                      if (loop != null)
+                        IgnorePointer(
+                          child: AnimatedOpacity(
+                            key: const ValueKey('np-loop-lean'),
+                            opacity: lean ? 1 : 0,
+                            duration: leanBackFade,
+                            child: _LoopLean(item: item, coverArt: coverArt),
+                          ),
+                        )
+                      else if (scene != null)
+                        IgnorePointer(
+                          child: AnimatedOpacity(
+                            key: const ValueKey('np-scene-lean'),
+                            opacity: lean ? 1 : 0,
+                            duration: leanBackFade,
+                            child: _SceneLean(item: item, coverArt: coverArt, scene: scene, glow: glow),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (loop != null)
-                    IgnorePointer(
-                      child: AnimatedOpacity(
-                        key: const ValueKey('np-loop-lean'),
-                        opacity: lean ? 1 : 0,
-                        duration: leanBackFade,
-                        child: _LoopLean(item: item, coverArt: coverArt),
-                      ),
-                    )
-                  else if (scene != null)
-                    IgnorePointer(
-                      child: AnimatedOpacity(
-                        key: const ValueKey('np-scene-lean'),
-                        opacity: lean ? 1 : 0,
-                        duration: leanBackFade,
-                        child: _SceneLean(item: item, coverArt: coverArt, scene: scene, glow: glow),
-                      ),
-                    ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -518,10 +532,7 @@ class _SceneLean extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hasLyrics = ref.watch(currentLyricsProvider).valueOrNull != null;
     const shadow = [Shadow(color: Color(0x99000000), blurRadius: 18)];
-    // A light dark wash, so the dimmer lyric lines stay readable over a
-    // bright blob or band.
-    return ColoredBox(
-      color: const Color(0x33000000),
+    return SizedBox.expand(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(48, 32, 48, 32),
         child: Column(

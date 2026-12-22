@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
@@ -43,43 +44,55 @@ class DesktopShell extends ConsumerWidget {
       borderRadius: BorderRadius.circular(SonarRadius.art),
       child: ColoredBox(color: SonarColors.background, child: child),
     );
+    // Clear of the window's buttons on Windows (window_frame.dart).
+    final top = math.max(8.0, MediaQuery.paddingOf(context).top);
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Column(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(width: 248, child: card(_RemoteArea(name: 'Sidebar', child: _Sidebar(shell: shell)))),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: card(
-                      _RightToPlayer(
-                        child: Column(
-                          children: [
-                            banner,
-                            Expanded(
-                              child: MediaQuery.removePadding(context: context, removeTop: true, child: shell),
-                            ),
-                          ],
+      body: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(8, top, 8, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 248,
+                      child: card(
+                        _RemoteArea(
+                          name: 'Sidebar',
+                          child: _Sidebar(shell: shell),
                         ),
                       ),
                     ),
-                  ),
-                  if (panel != null) ...[
                     const SizedBox(width: 8),
-                    SizedBox(width: 360, child: card(_SidePanel(panel: panel))),
+                    Expanded(
+                      child: card(
+                        _RightToPlayer(
+                          child: Column(
+                            children: [
+                              banner,
+                              Expanded(child: shell),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (panel != null) ...[
+                      const SizedBox(width: 8),
+                      SizedBox(width: 360, child: card(_SidePanel(panel: panel))),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          const HandoffBanner(padding: EdgeInsets.fromLTRB(8, 8, 8, 0)),
-          const _RemoteArea(name: 'Player bar', child: DesktopPlayerBar()),
-        ],
+            const HandoffBanner(padding: EdgeInsets.fromLTRB(8, 8, 8, 0)),
+            const _RemoteArea(name: 'Player bar', child: DesktopPlayerBar()),
+          ],
+        ),
       ),
     );
   }
@@ -380,7 +393,10 @@ class DesktopPlayerBar extends ConsumerWidget {
           children: [
             Expanded(flex: 3, child: item == null ? const SizedBox() : _NowPlayingInfo(item: item)),
             Expanded(flex: 4, child: item == null ? const SizedBox() : const _Transport()),
-            Expanded(flex: 3, child: _BarActions(enabled: item != null, volume: !(tv ?? onTv))),
+            Expanded(
+              flex: 3,
+              child: _BarActions(enabled: item != null, volume: !(tv ?? onTv)),
+            ),
           ],
         ),
       ),

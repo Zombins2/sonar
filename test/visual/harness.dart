@@ -29,6 +29,7 @@ import 'package:sonar/state/providers.dart';
 import 'package:sonar/state/soulbeet_providers.dart';
 import 'package:sonar/ui/screens/settings_screen.dart' show cacheSizeProvider;
 import 'package:sonar/ui/guided_tour.dart';
+import 'package:sonar/ui/shell/window_frame.dart';
 import 'package:sonar/ui/tv_popup_focus.dart';
 import 'package:sonar/ui/widgets/cover_art.dart';
 
@@ -241,7 +242,9 @@ Future<Harness> pumpSonar(
             debugShowCheckedModeBanner: false,
             theme: buildSonarTheme(),
             // As in main.dart (it does nothing off the TV).
-            builder: (_, child) => GuidedTourLayer(child: TvPopupFocus(child: child!)),
+            builder: (_, child) => WindowFrame(
+              child: GuidedTourLayer(child: TvPopupFocus(child: child!)),
+            ),
             routerConfig: ref.watch(routerProvider),
           ),
         ),

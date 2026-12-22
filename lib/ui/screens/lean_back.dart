@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../shell/window_frame.dart';
+
 /// Lean-back on big screens (the TV, a PC monitor): while [active] (music
 /// playing) and nothing is pressed or moved for [idle], [builder] gets
 /// `lean: true` and the screen shows only the music: big cover, title,
@@ -69,6 +71,8 @@ class _LeanBackState extends State<LeanBack> {
 
   @override
   void dispose() {
+    // Closed while lean (Esc): not during the build that removes this.
+    if (_lean) WidgetsBinding.instance.addPostFrameCallback((_) => windowButtonsFaded.value = false);
     _timer?.cancel();
     _holder.dispose();
     super.dispose();
@@ -102,6 +106,7 @@ class _LeanBackState extends State<LeanBack> {
     }
     _before = lean ? _before : null;
     setState(() => _lean = lean);
+    windowButtonsFaded.value = lean;
   }
 
   void _wake() {

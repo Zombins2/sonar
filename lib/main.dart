@@ -19,6 +19,7 @@ import 'ui/desktop_shortcuts.dart';
 import 'ui/guided_tour.dart';
 import 'ui/screens/search_screen.dart';
 import 'ui/shell/desktop_shell.dart';
+import 'ui/shell/window_frame.dart';
 import 'ui/tv_popup_focus.dart';
 import 'ui/widgets/cover_art.dart';
 
@@ -165,14 +166,17 @@ class _SonarAppState extends ConsumerState<SonarApp> {
     scrollBehavior: const _SonarScrollBehavior(),
     // The guided tour sits over everything, outside the player's shortcuts
     // so its keys stay its own.
-    builder: (context, child) => GuidedTourLayer(
-      child: isDesktopPlatform
-          ? DesktopShortcuts(
-              onShortcut: _shortcut,
-              applies: (s) => shortcutApplies(s, tv: onTv, panelOpen: ref.read(desktopPanelProvider) != null),
-              child: TvPopupFocus(child: child!),
-            )
-          : child!,
+    // The window's own buttons sit over that too.
+    builder: (context, child) => WindowFrame(
+      child: GuidedTourLayer(
+        child: isDesktopPlatform
+            ? DesktopShortcuts(
+                onShortcut: _shortcut,
+                applies: (s) => shortcutApplies(s, tv: onTv, panelOpen: ref.read(desktopPanelProvider) != null),
+                child: TvPopupFocus(child: child!),
+              )
+            : child!,
+      ),
     ),
     routerConfig: ref.watch(routerProvider),
   );
